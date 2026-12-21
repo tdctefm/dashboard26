@@ -107,10 +107,6 @@ function toggleAuto() {
   </div>
 </template>
 
-<!--
-  不使用 scoped：canvas 由 factoryScene.js 动态 append，拿不到 scoped 的 data-v 属性；
-  所有规则以 .factory-scene 开头限定作用域，px 交由 postcss-pxtorem 统一换算为 rem。
--->
 <style>
 .factory-scene {
   --vig: rgba(0, 0, 0, 0.72);
@@ -126,7 +122,7 @@ function toggleAuto() {
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  pointer-events: auto; /* 父级 .page_box_factory 为 none，这里恢复自身与画布的指针事件 */
+  pointer-events: auto;
   background:
     radial-gradient(680px 470px at 46% 44%, var(--floor) 0%, rgba(255, 255, 255, 0) 66%),
     radial-gradient(940px 560px at 4% -10%, var(--sun) 0%, rgba(255, 255, 255, 0) 60%),
@@ -202,7 +198,6 @@ function toggleAuto() {
   letter-spacing: 0.2px;
   white-space: nowrap;
   will-change: transform;
-  /* box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35); */
 }
 
 .factory-scene .factory-label::before {
@@ -215,7 +210,6 @@ function toggleAuto() {
   flex: none;
 }
 
-/* 可点击建筑对应的悬浮标签：本身可点，悬停高亮 */
 .factory-scene .factory-label.is-clickable {
   pointer-events: auto;
   cursor: pointer;

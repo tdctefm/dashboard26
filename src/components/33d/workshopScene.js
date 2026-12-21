@@ -13,6 +13,8 @@ export function createWorkshopScene(host, options) {
   var onHalted = typeof opts.onHalted === "function" ? opts.onHalted : null;
   var stationData = opts.stations || {};
 
+  // 本场景暗色配色按 ColorManagement 启用状态调校。注意该开关是 THREE 的模块级全局状态，
+  // 会影响其他场景；factoryScene.js / earthScene.js 在挂载时会各自显式复位为 false。
   if (THREE.ColorManagement) THREE.ColorManagement.enabled = true;
 
   /* ---------------- 渲染器 / 场景 ---------------- */

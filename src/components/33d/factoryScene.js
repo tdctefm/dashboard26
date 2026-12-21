@@ -11,6 +11,10 @@ export function createFactoryScene(host, factoryCards, options) {
   function isClickable(id) { return clickableIds.indexOf(id) !== -1; }
 
   /* ---------------- renderer / scene ---------------- */
+  // three r150 默认 ColorManagement.enabled = false（legacy 色彩模式），本场景配色 / 光照按该模式调校。
+  // 该开关是 THREE 的模块级全局状态，车间内景会把它置为 true；从车间返回本场景重新挂载时
+  // 必须显式复位，否则颜色会多做一次 sRGB→线性转换，整屏变暗发蓝。
+  if (THREE.ColorManagement) THREE.ColorManagement.enabled = false;
   var renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
   renderer.shadowMap.enabled = true;

@@ -263,7 +263,6 @@ onUnmounted(stopLpTimer)
 
 <template>
     <div class="page_box_factory">
-              <!-- 背景层 3D 夜景地球：fixed 全屏铺在卡片下方，可拖拽旋转 -->
               <EarthScene :markers="earthMarkers" />
               <div class="page_left">
                 <div class="card_data real_time">
@@ -305,7 +304,6 @@ onUnmounted(stopLpTimer)
                           <stop offset="100%" :stop-color="item.colors[1]" />
                         </linearGradient>
                       </defs>
-                      <!-- 侧面厚度：同一组弧整体下移并压暗，露出底部边缘 -->
                       <g class="globalorder_side" transform="translate(64 56) scale(1 0.72)">
                         <path
                           v-for="(seg, i) in globalOrderSegments"
@@ -318,7 +316,6 @@ onUnmounted(stopLpTimer)
                           :style="globalOrderStyle(seg, i)"
                         />
                       </g>
-                      <!-- 顶面：压扁成椭圆模拟透视倾斜 -->
                       <g transform="translate(64 48) scale(1 0.72)">
                         <ellipse class="globalorder_hole" rx="24" ry="24" />
                         <path
@@ -572,17 +569,15 @@ onUnmounted(stopLpTimer)
 .page_box_factory {
   position: relative;
   z-index: 1;
-  // 事件穿透给下层地球 canvas，由卡片自身（.card_data / .card_today / .card_Status）恢复接收
   pointer-events: none;
   width: 100%;
   height: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);  // 5 等分
+  grid-template-columns: repeat(5, 1fr);
   gap: 20px;                              
 }
 
 
-// 4 张网格卡（左 1 + 中 3），底部对齐
 .page_card{
   height: 100%;
   display: flex;
@@ -611,7 +606,6 @@ onUnmounted(stopLpTimer)
   width: 100%;
   height: 260px;
   border-radius: 12px;
-  // 背景透明度需保留足够透光（≤0.7），否则 backdrop-filter 的模糊会被底色盖住看不出来
   background: rgba(15, 37, 95, 0.80);
   backdrop-filter: blur(17px);
   pointer-events: auto;
@@ -649,7 +643,6 @@ onUnmounted(stopLpTimer)
     line-height: 1.1em;
 }
 
-// 只命中卡片自身的标题文字，避免影响卡内图表里的 p / h2
 .card_data > p{
   color: #AEBFE1;
   font-size: 11px;
@@ -722,13 +715,11 @@ onUnmounted(stopLpTimer)
 
   padding: 16px 22px;
 
-  // 纵向弹性：让下方进度列表吃满剩余高度
   display: flex;
   flex-direction: column;
   
 }
 
-// 只命中卡片自身的标题文字，避免影响列表里的 p
 .card_Status > p{
   color: #AEBFE1;
   font-size: 11px;
@@ -739,7 +730,6 @@ onUnmounted(stopLpTimer)
   line-height: 1.5em;
 }
 
-// ---------- 客户占比卡：SVG 饼图 + 引线标签 + 底部图例 ----------
 .customer_days{
   position: absolute;
   top: 17px;
@@ -766,7 +756,6 @@ onUnmounted(stopLpTimer)
   height: auto;
 }
 
-// 每块扇区 + 引线 + 标签作为一组，进场错峰淡入
 .customer_slice{
   opacity: 0;
   transition: opacity 0.5s ease var(--delay, 0ms);
@@ -776,7 +765,6 @@ onUnmounted(stopLpTimer)
   opacity: 1;
 }
 
-// 扇区边缘叠同色细描边，消除相邻块抗锯齿缝隙
 .customer_wedge{
   stroke-width: 0.5;
   stroke-linejoin: round;
@@ -795,7 +783,6 @@ onUnmounted(stopLpTimer)
   fill: #ffffff;
 }
 
-// 图例贴卡片底部，行距 / 列距与设计稿一致，4 项一行后 AR 自动换行
 .customer_legend{
   width: 100%;
   margin: 30px 0 0;
@@ -839,19 +826,16 @@ onUnmounted(stopLpTimer)
   min-height: 0;
   display: flex;
   flex-direction: column;
-  overflow: hidden;            // 极窄高度时兜底，不顶出卡片
+  overflow: hidden;
 }
 
-// 表头：Production stages / Progress
 .status_head{
   display: flex;
   justify-content: space-between;
   font-size: 11px;
   color: rgba(255, 255, 255, 0.25);
-  // margin-bottom: 3px;
 }
 
-// 5 行紧凑排布，多余高度留在底部（与设计稿一致）
 .stage_list{
   margin: 0;
   padding: 0;
@@ -865,7 +849,6 @@ onUnmounted(stopLpTimer)
   justify-content: space-evenly;
 }
 
-// 高度不足时宁可溢出裁剪，也不要压扁文字
 .stage_item{
   flex-shrink: 0;
 }
@@ -886,7 +869,6 @@ onUnmounted(stopLpTimer)
   text-overflow: ellipsis;
 }
 
-// 百分比：等宽数字，数值刷新时不抖动
 .stage_value{
   font-size: 14px;
   font-weight: 600;
@@ -903,7 +885,6 @@ onUnmounted(stopLpTimer)
   text-overflow: ellipsis;
 }
 
-// 轨道 + 填充条
 .stage_track{
   height: 6px;
   margin-top: 5px;
@@ -920,7 +901,6 @@ onUnmounted(stopLpTimer)
   transition: width 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms);
 }
 
-// ---------- 全球订单卡：左侧图例 + 右侧 3D 倾斜环形（SVG） ----------
 .chart_globalorder{
   display: flex;
   align-items: center;
@@ -976,26 +956,22 @@ onUnmounted(stopLpTimer)
   margin-left: -6px;
 }
 
-// 弧段：无填充只描边，弧长由 stroke-dasharray 控（进场 0 → 1）
 .globalorder_ring{
   fill: none;
   stroke-linecap: butt;
   transition: stroke-dasharray 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms);
 }
 
-// 侧面副本压暗，形成底部厚度
 .globalorder_side{
   filter: brightness(0.6);
 }
 
-// 内孔内阴影
 .globalorder_hole{
   fill: none;
   stroke: rgba(6, 18, 56, 0.4);
   stroke-width: 4;
 }
 
-// ---------- 今日订单卡：5 行「名称 + 件数/占比 + 进度条」 ----------
 .card_data > p.todayorder_title{
   font-size: 13px;
   font-weight: 500;
@@ -1038,7 +1014,6 @@ onUnmounted(stopLpTimer)
   white-space: nowrap;
 }
 
-// 总件数与已完成件数之间的分隔符
 .todayorder_value i{
   font-style: normal;
   margin: 0 3px;
@@ -1100,7 +1075,6 @@ onUnmounted(stopLpTimer)
   white-space: nowrap;
 }
 
-// 总件数与已完成件数之间的分隔符
 .category_value i{
   font-style: normal;
   margin: 0 4px;
@@ -1123,7 +1097,6 @@ onUnmounted(stopLpTimer)
   transition: width 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms);
 }
 
-// ---------- 产线压力卡：轮播 + 弧形仪表 ----------
 .chart_linePressure{
   --lp-accent: #F2B01E;
   --lp-arc-from: #D9941B;
@@ -1132,7 +1105,6 @@ onUnmounted(stopLpTimer)
   margin-top: 0;
 }
 
-// Congested（value > 90）：金色整体切换为红色告警
 .chart_linePressure--danger{
   --lp-accent: #F05B4B;
   --lp-arc-from: #C93225;
@@ -1159,7 +1131,6 @@ onUnmounted(stopLpTimer)
   stop-color: var(--lp-arc-to);
 }
 
-// 轨道 / 刻度 / 进度弧：线宽用 SVG 属性（user units）随 viewBox 等比缩放，不参与 rem 换算
 .lp_track{
   fill: none;
   stroke: rgb(0 0 0 / 20%);
@@ -1173,7 +1144,6 @@ onUnmounted(stopLpTimer)
   stroke-linecap: round;
 }
 
-// 进度弧：pathLength=1 归一化，dashoffset 由 --lp-p 驱动，切换工厂时平滑伸缩
 .lp_arc{
   fill: none;
   stroke-linecap: round;
@@ -1182,12 +1152,9 @@ onUnmounted(stopLpTimer)
   transition: stroke-dashoffset 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
-// 末端圆点：整组绕仪表圆心旋转，角度由 --lp-angle 给出
-// 注意：viewBox 带 min-x/min-y 偏移（44, 24），百分比按尺寸基准计算圆心占比
-// （160 / 232、140 / 156），不能用 px（会被 postcss-pxtorem 转成 rem）
 .lp_knob{
   transform-box: view-box;
-  transform-origin: 68.9655% 89.7436%; // 仪表圆心 (160, 140) 在 viewBox 尺寸 232×156 中的占比
+  transform-origin: 68.9655% 89.7436%;
   transform: rotate(var(--lp-angle, 270deg));
   transition: transform 0.9s cubic-bezier(0.22, 0.61, 0.36, 1);
 }
@@ -1207,7 +1174,6 @@ onUnmounted(stopLpTimer)
   opacity: 0.7;
 }
 
-// 居中百分比 + 状态
 .lp_center{
   position: absolute;
   left: 50%;
@@ -1234,7 +1200,6 @@ onUnmounted(stopLpTimer)
   color: #ffffff;
 }
 
-// 左右切换箭头
 .lp_arrow{
   position: absolute;
   top: 50%;
@@ -1266,7 +1231,6 @@ onUnmounted(stopLpTimer)
   right: 4px;
 }
 
-// 底部工厂图例：可点击切换，激活项文字与圆点变主题色
 .lp_legend{
   margin: 12px 0 0;
   padding: 0 0 0 2px;
@@ -1313,7 +1277,6 @@ onUnmounted(stopLpTimer)
   }
 }
 
-// ---------- 订单卡：胶囊柱 + 折线面积 ----------
 .chart_orderdata{
   position: relative;
   margin-top: 10px;
@@ -1336,7 +1299,6 @@ onUnmounted(stopLpTimer)
   align-items: center;
 }
 
-// 柱顶数值：贴在所属柱子正上方，随柱高一起升降
 .order_value{
   position: absolute;
   left: 50%;
@@ -1352,7 +1314,6 @@ onUnmounted(stopLpTimer)
   transition: opacity 0.4s ease 0.25s;
 }
 
-// 柱区：吃满剩余高度，底部对齐；顶部留 24px 给最高柱的数值，与 .order_line 的偏移对应
 .order_barzone{
   width: 100%;
   flex: 1;
@@ -1363,7 +1324,6 @@ onUnmounted(stopLpTimer)
   justify-content: center;
 }
 
-// 柱子包裹层：高度即柱高，数值相对它顶边定位
 .order_barwrap{
   position: relative;
   width: 100%;
@@ -1374,7 +1334,6 @@ onUnmounted(stopLpTimer)
   transition: height 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms);
 }
 
-// 胶囊柱：奇偶交替浅蓝 / 深蓝紫
 .order_bar{
   width: 14px;
   height: 100%;
@@ -1386,7 +1345,6 @@ onUnmounted(stopLpTimer)
   background: linear-gradient(180deg, #5B63F0, #363CD8);
 }
 
-// 星期标签：固定行高，与 .order_value 一起夹出中间的柱区
 .order_day{
   height: 16px;
   margin-top: 8px;
@@ -1395,7 +1353,6 @@ onUnmounted(stopLpTimer)
   color: rgba(255, 255, 255, 0.60);
 }
 
-// 折线 + 面积：只覆盖柱区那一段（顶部让出 24px 数值空间，底部让出 16+8px 星期）
 .order_line{
   position: absolute;
   top: 24px;
@@ -1405,7 +1362,6 @@ onUnmounted(stopLpTimer)
   pointer-events: none;
 }
 
-// 面积：淡入；折线：pathLength=1 归一化后从 1 划到 0 做生长动画
 .order_area{
   opacity: 0;
   transition: opacity 0.6s ease 0.45s;
@@ -1434,14 +1390,12 @@ onUnmounted(stopLpTimer)
   }
 }
 
-// 注册进度变量为可插值的数值类型，否则 conic-gradient 里的角度会瞬间跳变、无法过渡
 @property --energy-p {
   syntax: '<number>';
   initial-value: 0;
   inherits: true;
 }
 
-// ---------- 能耗卡：环形仪表 ----------
 .chart_energy{
   margin-top: 30px;
 }
@@ -1455,7 +1409,6 @@ onUnmounted(stopLpTimer)
   gap: 28px;
 }
 
-// 进度过渡放在设置变量的元素上，值变化后每帧向下继承重绘弧长
 .energy_item{
   display: flex;
   flex-direction: column;
@@ -1469,8 +1422,6 @@ onUnmounted(stopLpTimer)
   height: 120px;
 }
 
-// 圆环轨道：从 225deg（左下）顺时针铺 270deg，剩余 90deg 留作底部缺口
-// mask 作用在父级上，内部轨道与进度弧一起被裁成居中的圆环（环宽 14px）
 .energy_ring{
   position: absolute;
   inset: 0;
@@ -1484,7 +1435,6 @@ onUnmounted(stopLpTimer)
   mask: radial-gradient(farthest-side, transparent calc(100% - 16px), #000 calc(100% - 15px));
 }
 
-// 进度弧：终止角 = progress/100 * 270deg；末段高光贴在进度终点，透明硬停止即径向平切端头
 .energy_arc{
   position: absolute;
   inset: 0;
@@ -1518,7 +1468,6 @@ onUnmounted(stopLpTimer)
   color: rgba(255, 255, 255, 0.9);
 }
 
-// ---------- 质量卡：圆柱液位 ----------
 .chart_quality{
   margin-top: 10px;
 }
@@ -1530,7 +1479,6 @@ onUnmounted(stopLpTimer)
   display: flex;
   justify-content: space-between;
   align-items: flex-end;
-  // gap: 4px;
 }
 
 .quality_item{
@@ -1541,7 +1489,6 @@ onUnmounted(stopLpTimer)
   align-items: center;
 }
 
-// 柱顶百分比：等宽数字，刷新时不抖动
 .quality_value{
   font-size: 14px;
   font-weight: 600;
@@ -1551,8 +1498,6 @@ onUnmounted(stopLpTimer)
   margin-bottom: 4px;
 }
 
-// 圆柱轨道：border-radius 用「50% / 10px」做出上下椭圆口，
-// 竖半径 10px 即液面椭圆半高（液面 ::before 高 20px）
 .quality_tube{
   position: relative;
   width: 52px;
@@ -1561,7 +1506,6 @@ onUnmounted(stopLpTimer)
   background: rgba(255, 255, 255, 0.12);
   overflow: hidden;
 
-  // 轨道顶部内壁椭圆，形成圆柱口的纵深感
   &::before{
     content: '';
     position: absolute;
@@ -1574,7 +1518,6 @@ onUnmounted(stopLpTimer)
   }
 }
 
-// 液体：底部对齐，height 由 --pct 驱动，进场由 0 过渡到真实值
 .quality_liquid{
   position: absolute;
   left: 0;
@@ -1584,7 +1527,6 @@ onUnmounted(stopLpTimer)
   background: var(--liquid);
   transition: height 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) var(--delay, 0ms);
 
-  // 液面高光椭圆：贴液体顶部，随液面一起升降
   &::before{
     content: '';
     position: absolute;
@@ -1599,7 +1541,6 @@ onUnmounted(stopLpTimer)
   }
 }
 
-// 柱底标签：限宽保证 "Pass rate" 这类双词按设计换行
 .quality_label{
   margin-top: 8px;
   max-width: 52px;
@@ -1628,7 +1569,6 @@ onUnmounted(stopLpTimer)
 }
 
 
-// 卡片向上渐入
 @keyframes cardRise {
   from {
     opacity: 0;
@@ -1640,22 +1580,17 @@ onUnmounted(stopLpTimer)
   }
 }
 
-// 只让卡片本身做动画，不加在 .page_box_factory 上（否则整块主体一起动）
-// 用 backwards 而非 both：both/forwards 会让动画结束后仍保留 transform/opacity，
-// 父级 .page_card / .page_right 会成为 backdrop root，导致内部 .card_data 的 backdrop-filter 采不到背后的 3D 场景（模糊失效）
 .page_box_factory > .page_card,
 .page_left > .card_data,
 .page_right {
   animation: cardRise 0.55s cubic-bezier(0.22, 0.61, 0.36, 1) backwards;
 }
 
-// 逐张/逐列错峰：第 1 个子节点是 EarthScene，.page_left 为第 2 个，3 张 .page_card 依次是 3/4/5
 .page_box_factory > .page_card:nth-child(3) { animation-delay: 0ms; }
 .page_box_factory > .page_card:nth-child(4) { animation-delay: 70ms; }
 .page_box_factory > .page_card:nth-child(5) { animation-delay: 140ms; }
 .page_right { animation-delay: 280ms; }
 
-// 实时卡片：比整体页面晚 0.3s 入场
 .page_left > .card_data.real_time { animation-delay: 300ms; }
 
 

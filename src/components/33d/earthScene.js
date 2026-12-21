@@ -12,6 +12,9 @@ export function createEarthScene(host, markers) {
   'use strict'
 
   /* ---------------- renderer / scene ---------------- */
+  // ColorManagement 是 THREE 的模块级全局开关（车间内景会置为 true），
+  // 本场景按 three r150 默认的 legacy 色彩模式调校，挂载时显式固定，避免受其他场景影响
+  if (THREE.ColorManagement) THREE.ColorManagement.enabled = false
   var renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: true,
@@ -56,11 +59,13 @@ export function createEarthScene(host, markers) {
       globeMat.color.setHex(0xffffff)
       globeMat.needsUpdate = true
       fadeAt = performance.now()
+      intro.start = fadeAt
     },
     undefined,
     function () {
       globeMat.color.setHex(0x16243d)
       fadeAt = performance.now()
+      intro.start = fadeAt
     }
   )
   if ('encoding' in texture) texture.encoding = THREE.sRGBEncoding
@@ -135,6 +140,15 @@ export function createEarthScene(host, markers) {
   var halo = new THREE.Mesh(haloGeo, haloMat)
 //   spinGroup.add(halo)
 
+  /* ---------------- intro zoom ---------------- */
+  // 入场：相机由稍远处推近放大，与贴图淡入同步启动；prefers-reduced-motion 时跳过
+  var reduceMotion =
+    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  var INTRO_MS = 1500
+  var INTRO_ZOOM = 1.18 // 起始距离倍率，>1 表示从更远处推近
+  var intro = { active: !reduceMotion, start: 0, mul: reduceMotion ? 1 : INTRO_ZOOM }
+  var baseDist = 1
+
   /* ---------------- camera / resize ---------------- */
   function resize() {
     var rect = host.getBoundingClientRect()
@@ -145,8 +159,8 @@ export function createEarthScene(host, markers) {
     // 地球直径按高度占比 EARTH_FILL，极窄视口再按宽度收缩，避免被左右裁切
     var fill = Math.min(EARTH_FILL, 0.9 * camera.aspect)
     var tanHalf = Math.tan((FOV * Math.PI) / 360)
-    var dist = R / (fill * tanHalf)
-    camera.position.set(0, 0, dist)
+    baseDist = R / (fill * tanHalf)
+    camera.position.set(0, 0, baseDist * intro.mul)
     camera.lookAt(0, 0, 0)
     // 上移量换算成世界坐标，保证任何视口下地球中心都落在同一屏幕比例
     tiltGroup.position.y = EARTH_RAISE * (R / fill)
@@ -165,8 +179,6 @@ export function createEarthScene(host, markers) {
   var HOME_PITCH = 0.32
   var PITCH_MIN = -0.35
   var PITCH_MAX = 0.72
-  var reduceMotion =
-    window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches
   var AUTO_SPEED = reduceMotion ? 0 : 0.1 // rad/s，缓慢自转
 
   var rot = { yaw: HOME_YAW, pitch: HOME_PITCH }
@@ -311,6 +323,18 @@ export function createEarthScene(host, markers) {
     if (fadeAt) {
       var t = Math.min(1, (now - fadeAt) / 700)
       globeMat.opacity = t * t * (3 - 2 * t)
+    }
+
+    // 入场推近：距离倍率由 INTRO_ZOOM 平滑回落到 1，easeOutCubic 先快后慢
+    if (intro.active && intro.start) {
+      var ip = Math.min(1, (now - intro.start) / INTRO_MS)
+      var ie = 1 - Math.pow(1 - ip, 3)
+      intro.mul = 1 + (INTRO_ZOOM - 1) * (1 - ie)
+      if (ip >= 1) {
+        intro.active = false
+        intro.mul = 1
+      }
+      camera.position.z = baseDist * intro.mul
     }
 
     renderer.render(scene, camera)

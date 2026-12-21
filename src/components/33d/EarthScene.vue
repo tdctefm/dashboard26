@@ -32,15 +32,12 @@ onUnmounted(() => {
 </template>
 
 <style>
-/* 非 scoped：标签节点由 earthScene.js 动态创建，需要 .earth-scene 前缀全局命中 */
 .earth-scene {
   position: fixed;
   inset: 0;
   z-index: 0;
   overflow: hidden;
-  /* 父级 .page_box_factory 为 pointer-events: none，这里恢复以便拖拽地球 */
   pointer-events: auto;
-  /* background: linear-gradient(170deg, #060c1d 0%, #081127 46%, #030814 100%); */
   background: radial-gradient(51.77% 51.77% at 50% 50%, #1C2A54 0%, #050B1E 100%);
 
 

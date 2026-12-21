@@ -56,15 +56,39 @@ function goAllFactory() {
   activeNav.value = 'All Factory'
 }
 
+const lang = ref('en')
+
+function toggleLang() {
+  lang.value = lang.value === 'en' ? 'zh' : 'en'
+}
+
+
+const isFullscreen = ref(false)
+
+function toggleFullscreen() {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen()   // 进入全屏（整个页面）
+  } else {
+    document.exitFullscreen()                      // 退出全屏
+  }
+}
+
+// 用户按 Esc 也会退出全屏，所以要用事件同步状态
+function onFullscreenChange() {
+  isFullscreen.value = !!document.fullscreenElement
+}
+
+onMounted(() => {
+  document.addEventListener('fullscreenchange', onFullscreenChange)
+})
+onUnmounted(() => {
+  document.removeEventListener('fullscreenchange', onFullscreenChange)
+})
 
 
 </script>
 
 <template>
-      <!-- <div class="today">
-        <p>今日数据</p> 
-        <animate-number :value="total" :time="2" />
-      </div> -->
 
       <div class="main_page">
 
@@ -75,11 +99,23 @@ function goAllFactory() {
             <span v-if="activeNav === 'Production' && activeFactoryName" class="factory_name">· {{ activeFactoryName }}</span>
           </p>
         </div>
-        <div class="info_bar">
-          <i class="ri-rss-line"><span>{{ systemStatus.status.label }}<span :style="{ color: systemStatus.status.color }">{{ systemStatus.status.value }}</span></span></i>|
-          <i class="ri-loop-left-line"><span>{{ systemStatus.refresh.label }}<span>{{ systemStatus.refresh.value }}</span></span></i>| 
-          <i class="ri-time-line"><span>{{ systemStatus.dataTime.label }}<span :style="{ color: systemStatus.dataTime.color }">{{ dataTime }}</span></span></i>
+
+        <div class="top_btns">
+          <div class="info_bar">
+            <i class="ri-rss-line"><span>{{ systemStatus.status.label }}<span :style="{ color: systemStatus.status.color }">{{ systemStatus.status.value }}</span></span></i>|
+            <i class="ri-loop-left-line"><span>{{ systemStatus.refresh.label }}<span>{{ systemStatus.refresh.value }}</span></span></i>| 
+            <i class="ri-time-line"><span>{{ systemStatus.dataTime.label }}<span :style="{ color: systemStatus.dataTime.color }">{{ dataTime }}</span></span></i>
+          </div>
+          <div class="other_btns" >
+            <i class="lang_btn" @click="toggleLang" style="font-style: normal;">{{ lang === 'en' ? '中' : 'EN' }}</i>
+            <span style="color: #666;">|</span>
+            
+            <i :class="isFullscreen ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'"
+              @click="toggleFullscreen"
+            ></i>
+          </div>
         </div>
+
         <ul class="nav_box">
           <li
             v-for="item in navItems"
@@ -93,13 +129,11 @@ function goAllFactory() {
 
 
 
-          <!-- box_factory部分 -->
           <FactoryView v-if="activeNav === 'All Factory'" @open-building="openProduction" />
           <Workshop v-else-if="activeNav === 'Production'" :factory-id="activeFactoryId" @back="goAllFactory" />
           <NetworkView v-else-if="activeNav === 'Global Network'" />
 
 
-          <!-- <div v-else class="screen_placeholder">{{ activeNav }}</div> -->
 
 
           
@@ -124,21 +158,29 @@ function goAllFactory() {
 .logo_box{
   width: 170px;
   position: absolute;
-  z-index: 2;          // 高于 FactoryView 的 3D 背景层
-  pointer-events: none; // 顶部区域鼠标穿透给 3D 画布
+  z-index: 2;
+  pointer-events: none;
 }
 
 .logo_box p{
   font-size: 16px;
   color: #ffffff;
   margin-top: -8px;
-  white-space: nowrap;   // 加上工厂名后单行显示，不换行
+  white-space: nowrap;
 }
 .logo_box p span{
   font-weight: bold;
 }
+
+.top_btns{
+  position: absolute;
+  right: 2.5%;
+  z-index: 2;
+  display: flex;
+  gap: 15px;
+}
+
 .info_bar{
-  // width: 720px;
   height: 45px;
   border-radius: 67px;
   background: rgba(255, 255, 255, 0.10);
@@ -150,11 +192,8 @@ function goAllFactory() {
   gap: 20px;
   font-size: 14px;
 
-  position: absolute;
-  right: 2.5%;
-  z-index: 2;          // 高于 FactoryView 的 3D 背景层
-  pointer-events: none; // 顶部区域鼠标穿透给 3D 画布
-  // transform: translate(-50%, 0%);
+
+  pointer-events: none;
   color: rgba(255, 255, 255, 0.20);
 }
 .info_bar i{
@@ -165,6 +204,39 @@ function goAllFactory() {
 .info_bar i span{
   font-size: 11px;
   margin-left: 8px;
+  
+}
+
+.other_btns{
+
+  pointer-events: none;
+  height: 45px;
+  border-radius: 67px;
+  background: rgba(255, 255, 255, 0.10);
+  backdrop-filter: blur(20px);
+
+  display: inline-flex;
+  font-size: 14px;
+  align-items: center;
+  
+}
+
+.other_btns i{
+  font-style: normal;
+  height:45px;
+  width: 45px;
+  border-radius: 67px;
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* 父级 .other_btns 是 pointer-events: none，子元素会被继承成不可命中，cursor 不会生效 */
+  pointer-events: auto;
+  cursor: pointer;
+
+  &:active {
+    background: rgba(255, 255, 255, 0.10);
+  }
   
 }
 
@@ -188,7 +260,6 @@ function goAllFactory() {
   transition: all 0.3s ease;
 }
 
-// 箭头图标：始终占位，仅选中时显示
 .nav_box li i{
   display: inline-block;
   vertical-align: middle;
@@ -210,7 +281,6 @@ function goAllFactory() {
   opacity: 1;
 }
 
-// 暂时禁用的导航项：灰显、不可点击
 .nav_box li.disabled{
   color: rgba(255, 255, 255, 0.6);
   cursor: not-allowed;
