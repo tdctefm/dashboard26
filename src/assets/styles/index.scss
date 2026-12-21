@@ -1,0 +1,46 @@
+// 全局样式入口（在 main.js 中引入）
+// 这里只放全局 reset 与公共变量；页面 / 组件样式写在各自 SFC 的 <style lang="scss" scoped> 中
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+// 段落 / 标题默认外边距必须清掉，否则固定高度的大屏卡片里内容会被顶出容器
+p,
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  margin: 0;
+}
+
+// 大屏默认铺满、不出现滚动条
+// 字号 / 间距按 1920 设计稿直接写 px，构建时 postcss-pxtorem 换算成 rem，整页随屏幕等比缩放
+body {
+  overflow: hidden;
+  background: #030917;
+  color: #e8f4ff;
+  font-family: 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+}
+
+// 公共主题变量可以在这里用 :root 定义，页面中以 var(--xxx) 使用
+:root {
+  --color-primary: #2ea8ff;
+  --color-bg: #030917;
+  --color-text: #e8f4ff;
+}

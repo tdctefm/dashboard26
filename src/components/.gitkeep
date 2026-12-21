@@ -1,0 +1,2 @@
+# 业务组件目录：可复用的 vue 组件放这里（如 PanelBox.vue、ChartCard.vue）
+# 该目录下的组件会自动全局注册，模板中可直接写 <PanelBox />，无需 import

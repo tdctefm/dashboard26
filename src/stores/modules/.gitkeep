@@ -1,0 +1,1 @@
+# 全局状态目录：在 modules 下按业务新建 store，如 modules/screen.js
