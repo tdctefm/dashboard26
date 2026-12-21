@@ -9,6 +9,7 @@ import '@/assets/styles/index.scss'
 import App from './App.vue'
 import router from '@/router'
 import pinia from '@/stores'
+import { i18n } from '@/locales'
 // rem 适配：html 根字号随视口宽度等比缩放
 import { setupRem } from '@/utils/rem'
 
@@ -37,4 +38,4 @@ const AnimateNumber = resolveAnimateNumber(AnimateNumberModule)
 app.component('AnimateNumber', AnimateNumber) // <animate-number> / <AnimateNumber>
 app.component('VueAnimateNumber', AnimateNumber) // <vue-animate-number>
 
-app.use(pinia).use(router).mount('#app')
+app.use(pinia).use(router).use(i18n).mount('#app')

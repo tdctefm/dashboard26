@@ -1,6 +1,46 @@
 <script setup>
 import { createWorkshopScene } from './workshopScene.js'
 
+// 3D 场景控件与场景内 DOM 文案（工位名 / 区域标签 / 悬停提示）均走 i18n
+const { t, locale } = useI18n()
+
+// 场景内工位 id → 语言包路径（与 workshopScene.js 中 addStation 的 id 一一对应）
+const STATION_KEYS = {
+  'FB-01': 'workshop.stations.fabricStorage',
+  'ST-01': 'workshop.stations.sewingLineA',
+  'ST-02': 'workshop.stations.sewingLineB',
+  'CT-01': 'workshop.stations.smartCutter1',
+  'CT-02': 'workshop.stations.smartCutter2',
+  'CT-03': 'workshop.stations.smartCutter3',
+  'CT-04': 'workshop.stations.smartCutter4',
+  'CT-05': 'workshop.stations.smartCutter5',
+  'PK-01': 'workshop.stations.packing',
+  'FG-01': 'workshop.stations.finishedBuffer',
+  'CR-01': 'workshop.stations.controlRoom',
+  'LD-01': 'workshop.stations.loadingDock',
+}
+const ZONE_KEYS = {
+  fabricStorage: 'workshop.zones.fabricStorage',
+  hangingSewing: 'workshop.zones.hangingSewing',
+  smartCutting: 'workshop.zones.smartCutting',
+  finishedBuffer: 'workshop.zones.finishedBuffer',
+  packing: 'workshop.zones.packing',
+}
+
+// 按当前语言生成场景内 DOM 文案，注入 workshopScene
+function sceneTexts() {
+  return {
+    stations: Object.fromEntries(Object.entries(STATION_KEYS).map(([id, key]) => [id, t(key)])),
+    tip: {
+      running: t('workshop.tip.running'),
+      halted: t('workshop.tip.halted'),
+      todayOutput: t('workshop.tip.todayOutput'),
+      currentProduct: t('workshop.tip.currentProduct'),
+    },
+    zones: Object.fromEntries(Object.entries(ZONE_KEYS).map(([id, key]) => [id, t(key)])),
+  }
+}
+
 const props = defineProps({
   fullscreen: { type: Boolean, default: false },
   // 当前工厂各工位展示数据（data.js factoryDetails[id].workshop）
@@ -17,8 +57,14 @@ onMounted(() => {
     onSelect: (station) => emit('select', station),
     onHalted: (station, halted) => emit('halted', station, halted),
     stations: props.stations,
+    texts: sceneTexts(),
   })
   if (props.fullscreen) scene.setFullscreen(true)
+})
+
+// 切换语言时刷新场景内 DOM 文案（区域标签立即更新，悬停提示通过 renderTip 重绘）
+watch(locale, () => {
+  if (scene) scene.setTexts(sceneTexts())
 })
 
 // 全屏切换时同步镜头取景：全屏下镜头居中并略微推近放大
@@ -63,8 +109,8 @@ function toggleAuto() {
       <button
         type="button"
         class="workshop-ctrl workshop-ctrl--circle"
-        :title="props.fullscreen ? 'Show cards' : 'Hide cards'"
-        :aria-label="props.fullscreen ? 'Show cards' : 'Hide cards'"
+        :title="props.fullscreen ? t('scene.showCards') : t('scene.hideCards')"
+        :aria-label="props.fullscreen ? t('scene.showCards') : t('scene.hideCards')"
         @click="emit('toggle-fullscreen')"
       >
         <svg
@@ -92,20 +138,20 @@ function toggleAuto() {
           <path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6" />
         </svg>
       </button>
-      <button type="button" class="workshop-ctrl" title="Reset view" @click="resetView">Reset</button>
-      <button type="button" class="workshop-ctrl workshop-ctrl--circle" title="Zoom in" aria-label="Zoom in" @click="zoomIn">
+      <button type="button" class="workshop-ctrl" :title="t('scene.resetView')" @click="resetView">{{ t('scene.reset') }}</button>
+      <button type="button" class="workshop-ctrl workshop-ctrl--circle" :title="t('scene.zoomIn')" :aria-label="t('scene.zoomIn')" @click="zoomIn">
         <i class="ri-add-line"></i>
       </button>
-      <button type="button" class="workshop-ctrl workshop-ctrl--circle" title="Zoom out" aria-label="Zoom out" @click="zoomOut">
+      <button type="button" class="workshop-ctrl workshop-ctrl--circle" :title="t('scene.zoomOut')" :aria-label="t('scene.zoomOut')" @click="zoomOut">
         <i class="ri-subtract-line"></i>
       </button>
       <button
         type="button"
         class="workshop-ctrl"
         :class="{ 'is-off': !autoOn }"
-        title="Toggle auto tour"
+        :title="t('scene.toggleAuto')"
         @click="toggleAuto"
-      >Auto</button>
+      >{{ t('scene.auto') }}</button>
     </div>
   </div>
 </template>

@@ -11,6 +11,9 @@ import {
 } from '@/views/data'
 import FactoryScene from '@/components/33d/FactoryScene.vue'
 
+// 无障碍标签等界面外壳文案走 i18n
+const { t } = useI18n()
+
 // 3D 场景里允许点击的建筑 id（对应 data.js 中有 3D 建筑的 5 个工厂）；
 // 点击后通过 open-building 事件交给外层 index.vue 切换到 Production 画面
 const clickableBuildingIds = ['Y-01', 'Y-02', 'Y-03', 'Y-04', 'Y-05']
@@ -19,8 +22,19 @@ function openBuilding(id) {
   emit('open-building', id)
 }
 
-// 3D 建筑蓝色卡片数据（来自 data.js，后续接口更新时替换 factoryCardsData.value 即可）
-const factoryCardsData = ref(factoryCards)
+// 3D 建筑蓝色卡片数据：data.js 只存 key，这里按当前语言拼出显示文案；
+// computed 依赖 locale，切换语言后重新求值，经 FactoryScene 的 watch 重绘卡片
+const factoryCardsData = computed(() =>
+  factoryCards.map((c) => ({
+    ...c,
+    name: t('factories.cardName', { name: t(c.nameKey) }),
+    status: t(c.statusKey),
+    output: `${c.outputValue} ${t(c.outputUnitKey)}`,
+    outputLabel: t('scene.card.output'),
+    saturationLabel: t('scene.card.saturation'),
+    linesLabel: t('scene.card.lines'),
+  }))
+)
 
 // 全屏：隐藏 / 显示页面全部卡片（由 3D 场景内的全屏按钮切换）
 const fullscreen = ref(false)
@@ -158,7 +172,7 @@ const lpIndex = ref(1)
 const lpActive = computed(() => linePressureCard.items[lpIndex.value])
 // 状态由数值推导：超过 90 视为拥挤
 const lpDanger = computed(() => lpActive.value.value > 90)
-const lpStatus = computed(() => (lpDanger.value ? 'Congested' : 'Normal'))
+const lpStatus = computed(() => t(lpDanger.value ? 'common.status.congested' : 'common.status.normal'))
 // 未进场时进度为 0，下一帧切真实值触发弧长 / 圆点过渡
 const lpProgress = computed(() => (stageReady.value ? lpActive.value.value / 100 : 0))
 
@@ -215,14 +229,14 @@ onUnmounted(stopLpTimer)
               />
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ linePressureCard.label }}</p>
-                  <h2>{{ lpActive.name }} Factory</h2>
+                  <p>{{ t(linePressureCard.labelKey) }}</p>
+                  <h2>{{ t('factories.cardName', { name: t(lpActive.nameKey) }) }}</h2>
                   <div class="chart_linePressure" :class="{ 'chart_linePressure--danger': lpDanger }">
                     <div class="lp_stage">
                       <button
                         type="button"
                         class="lp_arrow lp_arrow--prev"
-                        aria-label="Previous factory"
+                        :aria-label="t('factory.prev')"
                         @click="stepLp(-1)"
                       >
                         <i class="ri-arrow-left-s-line"></i>
@@ -267,7 +281,7 @@ onUnmounted(stopLpTimer)
                       <button
                         type="button"
                         class="lp_arrow lp_arrow--next"
-                        aria-label="Next factory"
+                        :aria-label="t('factory.next')"
                         @click="stepLp(1)"
                       >
                         <i class="ri-arrow-right-s-line"></i>
@@ -276,12 +290,12 @@ onUnmounted(stopLpTimer)
                     <ul class="lp_legend">
                       <li
                         v-for="(item, i) in linePressureCard.items"
-                        :key="item.name"
+                        :key="item.id"
                         class="lp_legend_item"
                         :class="{ 'lp_legend_item--active': i === lpIndex }"
                         @click="selectLp(i)"
                       >
-                        <i class="lp_dot"></i>{{ item.name }}
+                        <i class="lp_dot"></i>{{ t(item.nameKey) }}
                       </li>
                     </ul>
                   </div>
@@ -290,13 +304,13 @@ onUnmounted(stopLpTimer)
 
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ recentOrderCard.label }}</p>
-                  <h2>{{ recentOrderCard.title }}</h2>
+                  <p>{{ t(recentOrderCard.labelKey) }}</p>
+                  <h2>{{ t(recentOrderCard.titleKey) }}</h2>
                   <div class="chart_orderdata" :class="{ is_ready: stageReady }">
                     <ul class="order_list">
                       <li
                         v-for="(item, i) in recentOrderCard.items"
-                        :key="item.label"
+                        :key="item.dayKey"
                         class="order_item"
                         :style="orderStyle(item, i)"
                       >
@@ -306,7 +320,7 @@ onUnmounted(stopLpTimer)
                             <div class="order_bar" :class="{ 'order_bar--dark': i % 2 === 1 }"></div>
                           </div>
                         </div>
-                        <span class="order_day">{{ item.label }}</span>
+                        <span class="order_day">{{ t(item.dayKey) }}</span>
                       </li>
                     </ul>
                     <svg
@@ -335,18 +349,18 @@ onUnmounted(stopLpTimer)
               </div>
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ productionLineCard.label }}</p>
-                  <h2>{{ productionLineCard.title }}</h2>
+                  <p>{{ t(productionLineCard.labelKey) }}</p>
+                  <h2>{{ t(productionLineCard.titleKey) }}</h2>
                   <div class="chart_category">
                     <ul class="category_list">
                       <li
                         v-for="(we, i) in productionLineCard.rows"
-                        :key="we.label"
+                        :key="we.labelKey"
                         class="category_item"
                         :style="ratioBarStyle(we, i)"
                       >
                         <div class="category_top">
-                          <p class="category_name">{{ we.label }}</p>
+                          <p class="category_name">{{ t(we.labelKey) }}</p>
                           <span class="category_value">{{ we.count }} <i>/</i> {{ we.completed }}</span>
                         </div>
                         <div class="category_track">
@@ -359,13 +373,13 @@ onUnmounted(stopLpTimer)
               </div>
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ energyMixCard.label }}</p>
-                  <h2>{{ energyMixCard.title }}</h2>
+                  <p>{{ t(energyMixCard.labelKey) }}</p>
+                  <h2>{{ t(energyMixCard.titleKey) }}</h2>
                   <div class="chart_energy">
                     <ul class="energy_list">
                       <li
                         v-for="(item, i) in energyMixCard.items"
-                        :key="item.label"
+                        :key="item.labelKey"
                         class="energy_item"
                         :style="energyStyle(item, i)"
                       >
@@ -375,7 +389,7 @@ onUnmounted(stopLpTimer)
                           </div>
                           <span class="energy_value">{{ item.value }}%</span>
                         </div>
-                        <p class="energy_label">{{ item.label }}</p>
+                        <p class="energy_label">{{ t(item.labelKey) }}</p>
                       </li>
                     </ul>
                   </div>
@@ -385,31 +399,31 @@ onUnmounted(stopLpTimer)
               <div class="page_right">
 
                 <div class="card_today">
-                  <p>{{ todayOrders.label }}</p>
+                  <p>{{ t(todayOrders.labelKey) }}</p>
                   <h2>{{ todayOrders.total }} <button>{{ todayOrders.trend }} <i class="ri-arrow-up-line"></i></button></h2>
-                  <div><span :style="{ color: todayOrders.deltaColor }">{{ todayOrders.delta }} </span> <span> {{ todayOrders.deltaLabel }}</span></div>
+                  <div><span :style="{ color: todayOrders.deltaColor }">{{ todayOrders.delta }} </span> <span> {{ t(todayOrders.deltaLabelKey) }}</span></div>
                 </div>
 
                 <div class="card_Status">
-                  <p>{{ productionStatus.label }}</p>
-                  <h2>{{ productionStatus.state }}</h2>
+                  <p>{{ t(productionStatus.labelKey) }}</p>
+                  <h2>{{ t(productionStatus.stateKey) }}</h2>
                   <div class="chart_status">
                     <div class="status_head">
-                      <span>{{ productionStatus.head.stages }}</span>
-                      <span>{{ productionStatus.head.progress }}</span>
+                      <span>{{ t(productionStatus.head.stagesKey) }}</span>
+                      <span>{{ t(productionStatus.head.progressKey) }}</span>
                     </div>
                     <ul class="stage_list">
                       <li
                         v-for="(row, i) in productionStatus.rows"
-                        :key="row.label"
+                        :key="row.labelKey"
                         class="stage_item"
                         :style="barStyle(row, i)"
                       >
                         <div class="stage_top">
-                          <p class="stage_name">{{ row.label }}</p>
+                          <p class="stage_name">{{ t(row.labelKey) }}</p>
                           <span class="stage_value">{{ row.value }}%</span>
                         </div>
-                        <p class="stage_desc">{{ row.desc }}</p>
+                        <p class="stage_desc">{{ t(row.descKey) }}</p>
                         <div class="stage_track">
                           <div class="stage_fill"></div>
                         </div>
@@ -419,13 +433,13 @@ onUnmounted(stopLpTimer)
                 </div>
 
                 <div class="card_data">
-                  <p>{{ qualityCard.label }}</p>
-                  <h2>{{ qualityCard.title }}</h2>
+                  <p>{{ t(qualityCard.labelKey) }}</p>
+                  <h2>{{ t(qualityCard.titleKey) }}</h2>
                   <div class="chart_quality">
                     <ul class="quality_list">
                       <li
                         v-for="(item, i) in qualityCard.items"
-                        :key="item.label"
+                        :key="item.labelKey"
                         class="quality_item"
                         :style="qualityStyle(item, i)"
                       >
@@ -433,7 +447,7 @@ onUnmounted(stopLpTimer)
                         <div class="quality_tube">
                           <div class="quality_liquid"></div>
                         </div>
-                        <p class="quality_label">{{ item.label }}</p>
+                        <p class="quality_label">{{ t(item.labelKey) }}</p>
                       </li>
                     </ul>
                   </div>

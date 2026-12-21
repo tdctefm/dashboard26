@@ -3,7 +3,6 @@
  * 大屏首页：展示数据统一来自 ./data.js，页面只负责渲染
  */
 import {
-  appInfo,
   navItems,
   systemStatus,
   getBeijingTime,
@@ -11,33 +10,39 @@ import {
   factories,
 } from './data'
 
+// 中英文切换：文案统一放在 src/locales，模板里用 t(key) 取值
+const { t, locale } = useI18n()
+function toggleLang() {
+  locale.value = locale.value === 'en' ? 'zh' : 'en'
+}
+
 
 // 数字滚动组件 <animate-number> 已在 main.js 全局注册，直接用标签即可
 const total = 335678
 
-// 导航菜单
-const activeNav = ref(navItems[0])
-const isNavDisabled = (item) => disabledNavItems.includes(item)
+// 导航菜单：activeNav 存 navItems 的 id（不存文案，避免切语言后状态对不上）
+const activeNav = ref(navItems[0].id)
+const isNavDisabled = (item) => disabledNavItems.includes(item.id)
 const selectNav = (item) => {
   if (isNavDisabled(item)) return
-  activeNav.value = item
+  activeNav.value = item.id
 }
 
-// 3D 场景里可点击建筑 id → 工厂名（从 data.js 的 factories 派生，保证唯一数据源）
-const FACTORY_NAMES = Object.fromEntries(
-  factories.filter((f) => f.id).map((f) => [f.id, f.name])
+// 3D 场景里可点击建筑 id → 工厂名文案 key（从 data.js 的 factories 派生，保证唯一数据源）
+const FACTORY_NAME_KEYS = Object.fromEntries(
+  factories.filter((f) => f.id).map((f) => [f.id, f.nameKey])
 )
-// 当前进入 Production 的工厂名（空字符串表示不是从工厂点进来的）
-const activeFactoryName = ref('')
+// 当前进入 Production 的工厂名 key（空字符串表示不是从工厂点进来的）
+const activeFactoryKey = ref('')
 // 当前进入 Production 的工厂建筑 id，传给 <Workshop> 用于按工厂取页面数据
 const activeFactoryId = ref('')
 
 function openProduction(id) {
-  const name = FACTORY_NAMES[id]
-  if (!name) return
-  activeFactoryName.value = name
+  const nameKey = FACTORY_NAME_KEYS[id]
+  if (!nameKey) return
+  activeFactoryKey.value = nameKey
   activeFactoryId.value = id
-  activeNav.value = 'Production'
+  activeNav.value = 'production'
 }
 
 // 数据时间：按北京时间实时刷新
@@ -53,13 +58,7 @@ onUnmounted(() => {
 })
 
 function goAllFactory() {
-  activeNav.value = 'All Factory'
-}
-
-const lang = ref('en')
-
-function toggleLang() {
-  lang.value = lang.value === 'en' ? 'zh' : 'en'
+  activeNav.value = 'all-factory'
 }
 
 
@@ -95,19 +94,19 @@ onUnmounted(() => {
         <div class="logo_box">
           <img src="../assets/images/logo.png" alt="Logo" width="100%">
           <p>
-            {{ appInfo.name }}
-            <span v-if="activeNav === 'Production' && activeFactoryName" class="factory_name">· {{ activeFactoryName }}</span>
+            {{ t('app.name') }}
+            <span v-if="activeNav === 'production' && activeFactoryKey" class="factory_name">· {{ t(activeFactoryKey) }}</span>
           </p>
         </div>
 
         <div class="top_btns">
           <div class="info_bar">
-            <i class="ri-rss-line"><span>{{ systemStatus.status.label }}<span :style="{ color: systemStatus.status.color }">{{ systemStatus.status.value }}</span></span></i>|
-            <i class="ri-loop-left-line"><span>{{ systemStatus.refresh.label }}<span>{{ systemStatus.refresh.value }}</span></span></i>| 
-            <i class="ri-time-line"><span>{{ systemStatus.dataTime.label }}<span :style="{ color: systemStatus.dataTime.color }">{{ dataTime }}</span></span></i>
+            <i class="ri-rss-line"><span>{{ t('topbar.systemStatus') }}<span :style="{ color: systemStatus.status.color }">{{ t('topbar.normal') }}</span></span></i>|
+            <i class="ri-loop-left-line"><span>{{ t('topbar.refreshTime') }}<span>{{ t('topbar.refreshValue') }}</span></span></i>| 
+            <i class="ri-time-line"><span>{{ t('topbar.dataTime') }}<span :style="{ color: systemStatus.dataTime.color }">{{ dataTime }}</span></span></i>
           </div>
           <div class="other_btns" >
-            <i class="lang_btn" @click="toggleLang" style="font-style: normal;">{{ lang === 'en' ? '中' : 'EN' }}</i>
+            <i class="lang_btn" @click="toggleLang" style="font-style: normal;">{{ locale === 'en' ? '中' : 'EN' }}</i>
             <span style="color: #666;">|</span>
             
             <i :class="isFullscreen ? 'ri-fullscreen-exit-line' : 'ri-fullscreen-line'"
@@ -119,19 +118,19 @@ onUnmounted(() => {
         <ul class="nav_box">
           <li
             v-for="item in navItems"
-            :key="item"
-            :class="{ active: activeNav === item, disabled: isNavDisabled(item) }"
+            :key="item.id"
+            :class="{ active: activeNav === item.id, disabled: isNavDisabled(item) }"
             @click="selectNav(item)"
           >
-            <i></i>{{ item }}
+            <i></i>{{ t(item.labelKey) }}
           </li>
         </ul>
 
 
 
-          <FactoryView v-if="activeNav === 'All Factory'" @open-building="openProduction" />
-          <Workshop v-else-if="activeNav === 'Production'" :factory-id="activeFactoryId" @back="goAllFactory" />
-          <NetworkView v-else-if="activeNav === 'Global Network'" />
+          <FactoryView v-if="activeNav === 'all-factory'" @open-building="openProduction" />
+          <Workshop v-else-if="activeNav === 'production'" :factory-id="activeFactoryId" @back="goAllFactory" />
+          <NetworkView v-else-if="activeNav === 'global-network'" />
 
 
 

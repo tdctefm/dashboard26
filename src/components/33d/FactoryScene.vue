@@ -1,6 +1,9 @@
 <script setup>
 import { createFactoryScene } from './factoryScene.js'
 
+// 3D 场景控件字幕与蓝卡文案均走 i18n（蓝卡显示字段由 FactoryView 的 computed 按语言拼好传入）
+const { t } = useI18n()
+
 const props = defineProps({
   fullscreen: { type: Boolean, default: false },
   cards: { type: Array, default: () => [] },
@@ -8,6 +11,13 @@ const props = defineProps({
   clickableIds: { type: Array, default: () => [] },
 })
 const emit = defineEmits(['toggle-fullscreen', 'open-building'])
+
+// 3D 建筑上方固定标签文案（按建筑 id 对应），由 cards 里的 nameKey 派生
+function labelTexts() {
+  return Object.fromEntries(
+    props.cards.map((c) => [c.id, t('factories.workshopLabel', { name: t(c.nameKey) })])
+  )
+}
 
 const host = ref(null)
 const autoOn = ref(true)
@@ -18,6 +28,7 @@ onMounted(() => {
     clickableIds: props.clickableIds,
     onBuildingClick: (id) => emit('open-building', id),
   })
+  scene.setLabels(labelTexts())
 })
 
 watch(
@@ -30,7 +41,10 @@ watch(
 watch(
   () => props.cards,
   (cards) => {
-    if (scene) scene.setCards(cards)
+    if (!scene) return
+    scene.setCards(cards)
+    // 卡片随语言切换重算时（FactoryView 里的 computed），同步刷新建筑上方固定标签
+    scene.setLabels(labelTexts())
   },
   { deep: true }
 )
@@ -60,8 +74,8 @@ function toggleAuto() {
       <button
         type="button"
         class="factory-ctrl factory-ctrl--circle"
-        :title="fullscreen ? 'Show cards' : 'Hide cards'"
-        :aria-label="fullscreen ? 'Show cards' : 'Hide cards'"
+        :title="fullscreen ? t('scene.showCards') : t('scene.hideCards')"
+        :aria-label="fullscreen ? t('scene.showCards') : t('scene.hideCards')"
         @click="emit('toggle-fullscreen')"
       >
         <svg
@@ -89,20 +103,20 @@ function toggleAuto() {
           <path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6" />
         </svg>
       </button>
-      <button type="button" class="factory-ctrl" title="Reset view" @click="resetView">Reset</button>
-      <button type="button" class="factory-ctrl factory-ctrl--circle" title="Zoom in" aria-label="Zoom in" @click="zoomIn">
+      <button type="button" class="factory-ctrl" :title="t('scene.resetView')" @click="resetView">{{ t('scene.reset') }}</button>
+      <button type="button" class="factory-ctrl factory-ctrl--circle" :title="t('scene.zoomIn')" :aria-label="t('scene.zoomIn')" @click="zoomIn">
         <i class="ri-add-line"></i>
       </button>
-      <button type="button" class="factory-ctrl factory-ctrl--circle" title="Zoom out" aria-label="Zoom out" @click="zoomOut">
+      <button type="button" class="factory-ctrl factory-ctrl--circle" :title="t('scene.zoomOut')" :aria-label="t('scene.zoomOut')" @click="zoomOut">
         <i class="ri-subtract-line"></i>
       </button>
       <button
         type="button"
         class="factory-ctrl"
         :class="{ 'is-off': !autoOn }"
-        title="Toggle auto tour"
+        :title="t('scene.toggleAuto')"
         @click="toggleAuto"
-      >Auto</button>
+      >{{ t('scene.auto') }}</button>
     </div>
   </div>
 </template>

@@ -13,9 +13,9 @@ export default defineConfig(({ mode }) => {
     base: mode === 'production' ? '/dashboard26/' : (env.VITE_APP_BASE || '/'),
     plugins: [
       vue(),
-      // Vue / Vue Router / Pinia API 与 Element Plus 方法的自动引入
+      // Vue / Vue Router / Pinia / vue-i18n API 与 Element Plus 方法的自动引入
       AutoImport({
-        imports: ['vue', 'vue-router', 'pinia'],
+        imports: ['vue', 'vue-router', 'pinia', 'vue-i18n'],
         resolvers: [ElementPlusResolver()],
         dts: false,
       }),

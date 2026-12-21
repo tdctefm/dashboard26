@@ -15,6 +15,15 @@ import {
   qualityCard,
 } from '@/views/data'
 
+// 无障碍标签等界面外壳文案走 i18n
+const { t } = useI18n()
+
+// 地球订单标签：data.js 只存 nameKey，按当前语言拼出显示文案；
+// 经 EarthScene 的 deep watch 在语言切换时重建标签
+const earthMarkersView = computed(() =>
+  earthMarkers.map((m) => ({ ...m, name: t(m.nameKey) }))
+)
+
 // 进场动画开关：首帧渲染 0%，下一帧切真实值触发条宽过渡
 const stageReady = ref(false)
 onMounted(() => {
@@ -215,7 +224,7 @@ const lpIndex = ref(1)
 const lpActive = computed(() => linePressureCard.items[lpIndex.value])
 // 状态由数值推导：超过 90 视为拥挤
 const lpDanger = computed(() => lpActive.value.value > 90)
-const lpStatus = computed(() => (lpDanger.value ? 'Congested' : 'Normal'))
+const lpStatus = computed(() => t(lpDanger.value ? 'common.status.congested' : 'common.status.normal'))
 // 未进场时进度为 0，下一帧切真实值触发弧长 / 圆点过渡
 const lpProgress = computed(() => (stageReady.value ? lpActive.value.value / 100 : 0))
 
@@ -263,28 +272,28 @@ onUnmounted(stopLpTimer)
 
 <template>
     <div class="page_box_factory">
-              <EarthScene :markers="earthMarkers" />
+              <EarthScene :markers="earthMarkersView" />
               <div class="page_left">
                 <div class="card_data real_time">
-                  <p>{{ realTimeOrderCard.region }}</p>
-                  <h2>{{ realTimeOrderCard.quantity }}<button>▪ NEW</button></h2>
-                  <div><span>{{ realTimeOrderCard.code }} </span> <span style="color: rgba(255, 255, 255, 0.30);"> · Customer</span></div>
+                  <p>{{ t(realTimeOrderCard.regionKey) }}</p>
+                  <h2>{{ realTimeOrderCard.quantity }}<button>▪ {{ t('cards.realTimeOrder.newBadge') }}</button></h2>
+                  <div><span>{{ realTimeOrderCard.code }} </span> <span style="color: rgba(255, 255, 255, 0.30);"> · {{ t('cards.realTimeOrder.customer') }}</span></div>
                 </div>
                 <div class="card_data">
-                  <p>{{ globalOrderCard.label }}</p>
-                  <h2>{{ globalOrderCard.title }}</h2>
+                  <p>{{ t(globalOrderCard.labelKey) }}</p>
+                  <h2>{{ t(globalOrderCard.titleKey) }}</h2>
                   <div class="chart_globalorder">
                     <ul class="globalorder_legend">
                       <li
                         v-for="item in globalOrderSegments"
-                        :key="item.label"
+                        :key="item.id"
                         class="globalorder_legend_item"
                       >
                         <i
                           class="globalorder_dot"
                           :style="{ background: `linear-gradient(135deg, ${item.colors[0]}, ${item.colors[1]})` }"
                         ></i>
-                        <span class="globalorder_name">{{ item.label }}</span>
+                        <span class="globalorder_name">{{ t(item.nameKey) }}</span>
                         <span class="globalorder_value">{{ item.percent }}%</span>
                       </li>
                     </ul>
@@ -293,7 +302,7 @@ onUnmounted(stopLpTimer)
                         <linearGradient
                           v-for="(item, i) in globalOrderCard.items"
                           :id="`go_grad_${i}`"
-                          :key="item.label"
+                          :key="item.id"
                           gradientUnits="userSpaceOnUse"
                           x1="-43"
                           y1="-43"
@@ -307,7 +316,7 @@ onUnmounted(stopLpTimer)
                       <g class="globalorder_side" transform="translate(64 56) scale(1 0.72)">
                         <path
                           v-for="(seg, i) in globalOrderSegments"
-                          :key="`side_${seg.label}`"
+                          :key="`side_${seg.id}`"
                           class="globalorder_ring"
                           :d="seg.d"
                           :stroke="`url(#go_grad_${i})`"
@@ -320,7 +329,7 @@ onUnmounted(stopLpTimer)
                         <ellipse class="globalorder_hole" rx="24" ry="24" />
                         <path
                           v-for="(seg, i) in globalOrderSegments"
-                          :key="seg.label"
+                          :key="seg.id"
                           class="globalorder_ring"
                           :d="seg.d"
                           :stroke="`url(#go_grad_${i})`"
@@ -336,17 +345,17 @@ onUnmounted(stopLpTimer)
 
               <div class="page_card">
                 <div class="card_data">
-                  <p class="todayorder_title">{{ todayOrderCard.label }}</p>
+                  <p class="todayorder_title">{{ t(todayOrderCard.labelKey) }}</p>
                   <div class="chart_todayorder">
                     <ul class="todayorder_list">
                       <li
                         v-for="(row, i) in todayOrderCard.rows"
-                        :key="row.label"
+                        :key="row.labelKey"
                         class="todayorder_item"
                         :style="ratioBarStyle(row, i)"
                       >
                         <div class="todayorder_top">
-                          <p class="todayorder_name">{{ row.label }}</p>
+                          <p class="todayorder_name">{{ t(row.labelKey) }}</p>
                           <span class="todayorder_value">{{ row.count }} <i>/</i> {{ row.completed }}</span>
                         </div>
                         <div class="todayorder_track">
@@ -360,18 +369,18 @@ onUnmounted(stopLpTimer)
 
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ productionLineCard.label }}</p>
-                  <h2>{{ productionLineCard.title }}</h2>
+                  <p>{{ t(productionLineCard.labelKey) }}</p>
+                  <h2>{{ t(productionLineCard.titleKey) }}</h2>
                   <div class="chart_category">
                     <ul class="category_list">
                       <li
                         v-for="(we, i) in productionLineCard.rows"
-                        :key="we.label"
+                        :key="we.labelKey"
                         class="category_item"
                         :style="ratioBarStyle(we, i)"
                       >
                         <div class="category_top">
-                          <p class="category_name">{{ we.label }}</p>
+                          <p class="category_name">{{ t(we.labelKey) }}</p>
                           <span class="category_value">{{ we.count }} <i>/</i> {{ we.completed }}</span>
                         </div>
                         <div class="category_track">
@@ -384,13 +393,13 @@ onUnmounted(stopLpTimer)
               </div>
               <div class="page_card">
                 <div class="card_data">
-                  <p>{{ recentOrderCard.label }}</p>
-                  <h2>{{ recentOrderCard.title }}</h2>
+                  <p>{{ t(recentOrderCard.labelKey) }}</p>
+                  <h2>{{ t(recentOrderCard.titleKey) }}</h2>
                   <div class="chart_orderdata" :class="{ is_ready: stageReady }">
                     <ul class="order_list">
                       <li
                         v-for="(item, i) in recentOrderCard.items"
-                        :key="item.label"
+                        :key="item.dayKey"
                         class="order_item"
                         :style="orderStyle(item, i)"
                       >
@@ -400,7 +409,7 @@ onUnmounted(stopLpTimer)
                             <div class="order_bar" :class="{ 'order_bar--dark': i % 2 === 1 }"></div>
                           </div>
                         </div>
-                        <span class="order_day">{{ item.label }}</span>
+                        <span class="order_day">{{ t(item.dayKey) }}</span>
                       </li>
                     </ul>
                     <svg
@@ -431,15 +440,15 @@ onUnmounted(stopLpTimer)
               <div class="page_right">
 
                 <div class="card_today">
-                  <p>{{ todayOrders.label }}</p>
+                  <p>{{ t(todayOrders.labelKey) }}</p>
                   <h2>{{ todayOrders.total }} <button>{{ todayOrders.trend }} <i class="ri-arrow-up-line"></i></button></h2>
-                  <div><span :style="{ color: todayOrders.deltaColor }">{{ todayOrders.delta }} </span> <span> {{ todayOrders.deltaLabel }}</span></div>
+                  <div><span :style="{ color: todayOrders.deltaColor }">{{ todayOrders.delta }} </span> <span> {{ t(todayOrders.deltaLabelKey) }}</span></div>
                 </div>
 
                 <div class="card_Status">
-                  <p>{{ customerCard.label }}</p>
-                  <h2>{{ customerCard.title }}</h2>
-                  <span class="customer_days">{{ customerCard.days }}</span>
+                  <p>{{ t(customerCard.labelKey) }}</p>
+                  <h2>{{ t(customerCard.titleKey) }}</h2>
+                  <span class="customer_days">{{ t(customerCard.daysKey) }}</span>
                   <div class="chart_customer">
                     <svg
                       class="customer_svg"
@@ -484,14 +493,14 @@ onUnmounted(stopLpTimer)
                 </div>
 
                 <div class="card_data">
-                  <p>{{ linePressureCard.label }}</p>
-                  <h2>{{ lpActive.name }} Factory</h2>
+                  <p>{{ t(linePressureCard.labelKey) }}</p>
+                  <h2>{{ t('factories.cardName', { name: t(lpActive.nameKey) }) }}</h2>
                   <div class="chart_linePressure" :class="{ 'chart_linePressure--danger': lpDanger }">
                     <div class="lp_stage">
                       <button
                         type="button"
                         class="lp_arrow lp_arrow--prev"
-                        aria-label="Previous factory"
+                        :aria-label="t('factory.prev')"
                         @click="stepLp(-1)"
                       >
                         <i class="ri-arrow-left-s-line"></i>
@@ -536,7 +545,7 @@ onUnmounted(stopLpTimer)
                       <button
                         type="button"
                         class="lp_arrow lp_arrow--next"
-                        aria-label="Next factory"
+                        :aria-label="t('factory.next')"
                         @click="stepLp(1)"
                       >
                         <i class="ri-arrow-right-s-line"></i>
@@ -545,12 +554,12 @@ onUnmounted(stopLpTimer)
                     <ul class="lp_legend">
                       <li
                         v-for="(item, i) in linePressureCard.items"
-                        :key="item.name"
+                        :key="item.id"
                         class="lp_legend_item"
                         :class="{ 'lp_legend_item--active': i === lpIndex }"
                         @click="selectLp(i)"
                       >
-                        <i class="lp_dot"></i>{{ item.name }}
+                        <i class="lp_dot"></i>{{ t(item.nameKey) }}
                       </li>
                     </ul>
                   </div>

@@ -1094,6 +1094,15 @@ export function createFactoryScene(host, factoryCards, options) {
     labelLayer.appendChild(node);
     return node;
   });
+  // 建筑上方固定标签：文字由外部按当前语言传入，切换语言时刷新
+  function setLabels(textById) {
+    if (!textById) return;
+    LABELS.forEach(function (item, i) {
+      var node = labelNodes[i];
+      var text = textById[item.target];
+      if (node && text) node.textContent = text;
+    });
+  }
 
   var card = document.createElement("div");
   card.className = "factory-card";
@@ -1119,6 +1128,13 @@ export function createFactoryScene(host, factoryCards, options) {
     });
     renderCard(activeLabel);
   }
+  // 行前缀与值拼接：前缀以冒号结尾（中英文）时不再额外加空格，避免出现「今日产量： 1,281 件」
+  function joinCardRow(label, value) {
+    var text = label === undefined || label === null ? "" : String(label);
+    if (!text) return esc(value);
+    var sep = /[:：]\s*$/.test(text) ? "" : " ";
+    return esc(text) + sep + esc(value);
+  }
   function renderCard(idx) {
     var item = LABELS[idx];
     var c = cardById[item.target] || {};
@@ -1128,9 +1144,9 @@ export function createFactoryScene(host, factoryCards, options) {
         '<span class="factory-card-name">' + esc(c.name) + '</span>' +
         '<span class="factory-card-status">' + esc(c.status) + '</span>' +
       '</div>' +
-      '<div class="factory-card-row">Today\'s output: ' + esc(c.output) + '</div>' +
-      '<div class="factory-card-row is-strong">Production saturation: ' + esc(c.saturation) + '</div>' +
-      '<div class="factory-card-row">Production lines in operation: ' + esc(c.lines) + '</div>';
+      '<div class="factory-card-row">' + joinCardRow(c.outputLabel, c.output) + '</div>' +
+      '<div class="factory-card-row is-strong">' + joinCardRow(c.saturationLabel, c.saturation) + '</div>' +
+      '<div class="factory-card-row">' + joinCardRow(c.linesLabel, c.lines) + '</div>';
     cardW = card.offsetWidth || cardW;
   }
   setCards(factoryCards);
@@ -1473,5 +1489,5 @@ export function createFactoryScene(host, factoryCards, options) {
     if (el.parentNode) el.parentNode.removeChild(el);
     if (labelLayer.parentNode) labelLayer.parentNode.removeChild(labelLayer);
   }
-  return { dispose: dispose, resetView: resetView, zoomBy: zoomBy, toggleAuto: toggleAuto, setFullscreen: setFullscreen, setCards: setCards };
+  return { dispose: dispose, resetView: resetView, zoomBy: zoomBy, toggleAuto: toggleAuto, setFullscreen: setFullscreen, setCards: setCards, setLabels: setLabels };
 }

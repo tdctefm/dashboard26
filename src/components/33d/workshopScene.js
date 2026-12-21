@@ -5,6 +5,7 @@ import * as THREE from "three";
 //   onSelect(stationInfo | null)  点击 / 自动巡览选中 / 取消选中工位时回调
 //   onHalted(stationInfo, halted) 停线状态变化时回调
 //   stations { [工位id]: { todayDone, product } }  各工位展示数据（由外层从 data.js 注入）
+//   texts { stations, tip, zones }  场景内 DOM 文案（由外层按当前语言注入）
 export function createWorkshopScene(host, options) {
   "use strict";
 
@@ -12,6 +13,7 @@ export function createWorkshopScene(host, options) {
   var onSelect = typeof opts.onSelect === "function" ? opts.onSelect : null;
   var onHalted = typeof opts.onHalted === "function" ? opts.onHalted : null;
   var stationData = opts.stations || {};
+  var texts = opts.texts || {};
 
   // 本场景暗色配色按 ColorManagement 启用状态调校。注意该开关是 THREE 的模块级全局状态，
   // 会影响其他场景；factoryScene.js / earthScene.js 在挂载时会各自显式复位为 false。
@@ -325,17 +327,16 @@ export function createWorkshopScene(host, options) {
   host.appendChild(overlay);
 
   var ZONES = [
-    { t: "FABRIC STORAGE", p: [-63, 20], y: 1.4 },
-    { t: "HANGING SEWING", p: [0, -29], y: 1.2 },
-    { t: "SMART CUTTING", p: [-2, 19.5], y: 1.2 },
-    { t: "QC SCANNING", p: [31, 17], y: 1.6 },
-    { t: "FINISHED BUFFER", p: [57, -37], y: 16.4 },
-    { t: "PACKING", p: [46, 43], y: 1.2 }
+    { key: "fabricStorage", t: "FABRIC STORAGE", p: [-63, 20], y: 1.4 },
+    { key: "hangingSewing", t: "HANGING SEWING", p: [0, -29], y: 1.2 },
+    { key: "smartCutting", t: "SMART CUTTING", p: [-2, 19.5], y: 1.2 },
+    { key: "finishedBuffer", t: "FINISHED BUFFER", p: [57, -37], y: 16.4 },
+    { key: "packing", t: "PACKING", p: [46, 43], y: 1.2 }
   ];
   ZONES.forEach(function (z) {
     var d = document.createElement("div");
     d.className = "workshop-zlabel";
-    d.textContent = z.t;
+    d.textContent = (texts.zones && texts.zones[z.key]) || z.t;
     d.style.opacity = "0";
     overlay.appendChild(d);
     z.el = d;
@@ -540,34 +541,6 @@ export function createWorkshopScene(host, options) {
 
     var robot = withRobot ? buildRobot(g, 0, 3.8, -8.6) : null;
     return { g: g, bridge: bridge, robot: robot };
-  }
-
-  /* ---------------- 质检扫描工位 ---------------- */
-  function qcStation(cx, cz, accMat) {
-    var g = group(scene, cx, 0, cz);
-    stationPad(g, 9.6, 9.6, accMat);
-    bx(g, 5.6, 0.36, 3.4, M.body, -0.8, 2.62, 0, { edge: true });
-    [-1, 1].forEach(function (lx) {
-      [-1, 1].forEach(function (lz) {
-        bx(g, 0.26, 2.3, 0.26, M.steel, -0.8 + lx * 2.4, 1.15, lz * 1.3);
-      });
-    });
-    bx(g, 4.4, 0.1, 2.4, M.paper, -0.8, 2.86, 0);
-    bx(g, 3.6, 0.16, 2.0, M.garmentB, -0.9, 2.98, 0);
-    bx(g, 0.16, 2.0, 0.16, M.steel, -0.9, 3.9, -1.55);
-
-    bx(g, 2.4, 0.5, 2.4, M.steelDark, 3.1, 0.25, 0);
-    bx(g, 1.1, 10.3, 1.1, M.body, 3.1, 5.4, 0, { edge: true });
-    bx(g, 2.3, 0.6, 1.6, M.accent2, 3.1, 10.2, 0);
-    bx(g, 5.0, 0.5, 0.6, M.steel, 0.9, 9.9, 0);
-    bx(g, 1.6, 1.3, 1.9, M.body, -1.0, 9.0, 0, { edge: true });
-    bx(g, 1.0, 0.18, 1.3, M.scan, -1.0, 8.28, 0);
-    bx(g, 0.1, 1.5, 2.1, M.screen, 2.5, 6.4, 0);
-    bx(g, 0.24, 0.24, 0.24, M.led, 3.6, 10.6, 0);
-
-    var scan = group(g, -0.9, 5.7, 0);
-    bx(scan, 0.08, 3.9, 3.3, M.scan, 0, 0, 0);
-    return { g: g, scan: scan };
   }
 
   /* ---------------- 输送线 + 包装隧道 ---------------- */
@@ -788,7 +761,7 @@ export function createWorkshopScene(host, options) {
   var STATIONS = [];
   var ST = {};
   var pickables = [];
-  var MOTION = { hangers: [], needles: [], gantries: [], robots: [], conveyors: [], agvs: [], spins: [], scans: [] };
+  var MOTION = { hangers: [], needles: [], gantries: [], robots: [], conveyors: [], agvs: [], spins: [] };
 
   function accentMat() {
     return new THREE.MeshStandardMaterial({ color: ACC_ACCENT, roughness: 0.7, metalness: 0.05 });
@@ -811,6 +784,16 @@ export function createWorkshopScene(host, options) {
       var d = stationData[b.id];
       b.todayDone = d ? d.todayDone : undefined;
       b.product = d ? d.product : undefined;
+    });
+    if (hovered) renderTip(hovered);
+  }
+
+  // 更新场景内 DOM 文案（区域标签 / 悬停提示），切换语言时由 Vue 层调用
+  function setTexts(next) {
+    texts = next || {};
+    ZONES.forEach(function (z) {
+      var label = texts.zones && texts.zones[z.key];
+      if (label) z.el.textContent = label;
     });
     if (hovered) renderTip(hovered);
   }
@@ -880,19 +863,6 @@ export function createWorkshopScene(host, options) {
     blob(d.x, 12, 12, 26);
     finish(s, c.g, 10.8, 9.2, 25.2, 0);
   });
-
-  /* ---- 质检扫描工位 ---- */
-  var qc = addStation({
-    id: "QC-01", name: "QC Scanning", type: "Vision Inspection Station", short: "QC",
-    x: 31, z: 12, w: 10, d: 10, popY: 12.5,
-    load: 76, oee: 95.0, count: 2, unit: "Stations", line: "QC Q1",
-    tact: "32.8 s / pc", order: "WO-2601 · Men's Jacket", done: "2,860 / 3,000 pcs", remain: "1 h 40 m",
-    batch: "COT-40S · Navy 0×52", yieldPct: 98.2
-  });
-  var qcR = qcStation(31, 12, qc._acc);
-  qc._qc = qcR;
-  MOTION.scans.push({ m: qcR.scan, st: qc, phase: 0.6 });
-  finish(qc, qcR.g, 10, 11.5, 10, 0);
 
   /* ---- 后道包装输送线 + 包装隧道 ---- */
   var pk = addStation({
@@ -1056,7 +1026,14 @@ export function createWorkshopScene(host, options) {
     row.textContent = text;
     tip.appendChild(row);
   }
+  // 提示行前缀与值拼接：前缀以冒号结尾（中英文）时不再额外加空格
+  function tipRowText(label, value) {
+    var text = label === undefined || label === null ? "" : String(label);
+    var sep = /[:：]\s*$/.test(text) ? "" : " ";
+    return text + sep + value;
+  }
   function renderTip(b) {
+    var tipTexts = texts.tip || {};
     tip.textContent = "";
     var head = document.createElement("div");
     head.className = "workshop-tip-head";
@@ -1065,16 +1042,16 @@ export function createWorkshopScene(host, options) {
     idEl.textContent = b.id;
     var nameEl = document.createElement("span");
     nameEl.className = "workshop-tip-name";
-    nameEl.textContent = b.name;
+    nameEl.textContent = (texts.stations && texts.stations[b.id]) || b.name;
     var statusEl = document.createElement("span");
     statusEl.className = "workshop-tip-status";
-    statusEl.textContent = b._halted ? "Halted" : "Running";
+    statusEl.textContent = b._halted ? (tipTexts.halted || "Halted") : (tipTexts.running || "Running");
     head.appendChild(idEl);
     head.appendChild(nameEl);
     head.appendChild(statusEl);
     tip.appendChild(head);
-    appendTipRow("Today's Output: " + (b.todayDone === undefined ? "-" : b.todayDone));
-    appendTipRow("Current Product: " + (b.product === undefined ? "-" : b.product), true);
+    appendTipRow(tipRowText(tipTexts.todayOutput || "Today's Output:", b.todayDone === undefined ? "-" : b.todayDone));
+    appendTipRow(tipRowText(tipTexts.currentProduct || "Current Product:", b.product === undefined ? "-" : b.product), true);
   }
   function hoverAt(x, y) {
     var r = toNdc(x, y);
@@ -1332,12 +1309,8 @@ export function createWorkshopScene(host, options) {
       a.g.rotation.y = Math.atan2(tmpTan.x * a.dir, tmpTan.z * a.dir);
     }
 
-    /* 转台旋转 + 质检扫描摆动 */
+    /* 转台旋转 */
     for (var sI = 0; sI < MOTION.spins.length; sI++) MOTION.spins[sI].m.rotation.y += dt * MOTION.spins[sI].speed;
-    for (var qI = 0; qI < MOTION.scans.length; qI++) {
-      var sc = MOTION.scans[qI];
-      if (!sc.st._halted) sc.m.position.x = -0.9 + Math.sin(now * 1.5 + sc.phase) * 2.0;
-    }
 
     if (ring.visible && selected) {
       var pulse = 1 + Math.sin(now * 2.2) * 0.03;
@@ -1406,6 +1379,7 @@ export function createWorkshopScene(host, options) {
     clearSelection: clearSelection,
     setFullscreen: setFullscreen,
     setStations: setStations,
+    setTexts: setTexts,
     setHalted: setHalted,
     getStations: function () { return STATIONS.map(stationInfo); }
   };
