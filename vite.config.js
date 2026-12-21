@@ -10,7 +10,7 @@ export default defineConfig(({ mode }) => {
   const baseApi = env.VITE_APP_BASE_API || '/api'
 
   return {
-    base: env.VITE_APP_BASE || '/',
+    base: mode === 'production' ? '/dashboard26/' : (env.VITE_APP_BASE || '/'),
     plugins: [
       vue(),
       // Vue / Vue Router / Pinia API 与 Element Plus 方法的自动引入
