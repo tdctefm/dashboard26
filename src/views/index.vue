@@ -13,7 +13,7 @@ import {
 
 
 // 数字滚动组件 <animate-number> 已在 main.js 全局注册，直接用标签即可
-const total = 345678
+const total = 335678
 
 // 导航菜单
 const activeNav = ref(navItems[0])
