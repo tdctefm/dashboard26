@@ -51,6 +51,7 @@ export const factories = [
   { id: 'Y-03', nameKey: 'factories.deerte', pressure: 72, statusKey: 'common.status.running', outputValue: '1,120', outputUnitKey: 'common.units.items', saturation: '72%', lines: '9' },
   { id: 'Y-04', nameKey: 'factories.naierte', pressure: 94, statusKey: 'common.status.running', outputValue: '1,420', outputUnitKey: 'common.units.items', saturation: '94%', lines: '12' },
   { id: 'Y-05', nameKey: 'factories.moda', pressure: 85, statusKey: 'common.status.running', outputValue: '960', outputUnitKey: 'common.units.items', saturation: '85%', lines: '8' },
+  { id: 'Y-06', nameKey: 'factories.gertShirt', pressure: 56, statusKey: 'common.status.running', outputValue: '640', outputUnitKey: 'common.units.items', saturation: '56%', lines: '6' },
   { id: 'K-01', nameKey: 'factories.xinghua', pressure: 36, in3D: false },
 ]
 
@@ -386,6 +387,39 @@ export const factoryDetails = {
       'FG-01': { todayDoneValue: '960', unitKey: 'common.units.pcs', productKey: 'common.products.pants' },
       'CR-01': { todayDoneValue: '—', unitKey: '', productKey: 'common.products.mixed' },
       'LD-01': { todayDoneValue: '1,040', unitKey: 'common.units.pcs', productKey: 'common.products.pants' },
+    },
+  },
+  'Y-06': {
+    todayOrders: { total: '1,864', trend: '1.2%', delta: '+246' },
+    productionTrend: [
+      { dayKey: 'common.weekdays.mon', thisWeek: 420, lastWeek: 440 },
+      { dayKey: 'common.weekdays.tue', thisWeek: 480, lastWeek: 460 },
+      { dayKey: 'common.weekdays.wed', thisWeek: 520, lastWeek: 500 },
+      { dayKey: 'common.weekdays.thu', thisWeek: 500, lastWeek: 480 },
+      { dayKey: 'common.weekdays.fri', thisWeek: 560, lastWeek: 520 },
+      { dayKey: 'common.weekdays.sat', thisWeek: 440, lastWeek: 460 },
+      { dayKey: 'common.weekdays.sun', thisWeek: 360, lastWeek: 390 },
+    ],
+    productionLine: [
+      { count: 520, completed: 190 },
+      { count: 860, completed: 360 },
+      { count: 640, completed: 250 },
+      { count: 460, completed: 140 },
+    ],
+    productionStatus: [22, 38, 36, 32, 18],
+    workshop: {
+      'FB-01': { todayDoneValue: '7,460', unitKey: 'common.units.m', productKey: 'common.products.shirt' },
+      'ST-01': { todayDoneValue: '5,260', unitKey: 'common.units.pcs', productKey: 'common.products.shirt' },
+      'ST-02': { todayDoneValue: '4,980', unitKey: 'common.units.pcs', productKey: 'common.products.shirt' },
+      'CT-01': { todayDoneValue: '386', unitKey: 'common.units.plies', productKey: 'common.products.shirt' },
+      'CT-02': { todayDoneValue: '364', unitKey: 'common.units.plies', productKey: 'common.products.shirt' },
+      'CT-03': { todayDoneValue: '402', unitKey: 'common.units.plies', productKey: 'common.products.shirt' },
+      'CT-04': { todayDoneValue: '372', unitKey: 'common.units.plies', productKey: 'common.products.shirt' },
+      'CT-05': { todayDoneValue: '390', unitKey: 'common.units.plies', productKey: 'common.products.shirt' },
+      'PK-01': { todayDoneValue: '1,120', unitKey: 'common.units.pcs', productKey: 'common.products.shirt' },
+      'FG-01': { todayDoneValue: '720', unitKey: 'common.units.pcs', productKey: 'common.products.shirt' },
+      'CR-01': { todayDoneValue: '—', unitKey: '', productKey: 'common.products.mixed' },
+      'LD-01': { todayDoneValue: '780', unitKey: 'common.units.pcs', productKey: 'common.products.shirt' },
     },
   },
 }

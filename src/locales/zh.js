@@ -184,6 +184,7 @@ export default {
   factories: {
     yangerte: '洋尔特',
     gert: '格尔特',
+    gertShirt: '格尔特衬衫',
     deerte: '德尔特',
     naierte: '耐尔特',
     moda: '贸大',

@@ -185,6 +185,7 @@ export default {
   factories: {
     yangerte: 'Yangerte',
     gert: 'Gert',
+    gertShirt: 'Gert Shirt',
     deerte: 'Deerte',
     naierte: 'Naierte',
     moda: 'Moda',

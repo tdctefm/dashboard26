@@ -14,9 +14,9 @@ import FactoryScene from '@/components/33d/FactoryScene.vue'
 // 无障碍标签等界面外壳文案走 i18n
 const { t } = useI18n()
 
-// 3D 场景里允许点击的建筑 id（对应 data.js 中有 3D 建筑的 5 个工厂）；
+// 3D 场景里允许点击的建筑 id（对应 data.js 中有 3D 建筑的 6 个工厂）；
 // 点击后通过 open-building 事件交给外层 index.vue 切换到 Production 画面
-const clickableBuildingIds = ['Y-01', 'Y-02', 'Y-03', 'Y-04', 'Y-05']
+const clickableBuildingIds = ['Y-01', 'Y-02', 'Y-03', 'Y-04', 'Y-05', 'Y-06']
 const emit = defineEmits(['open-building'])
 function openBuilding(id) {
   emit('open-building', id)
