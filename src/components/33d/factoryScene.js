@@ -3375,7 +3375,7 @@ export function createFactoryScene(host, factoryCards, options) {
   var autoNextAt = performance.now() + AUTO_MS;
   var autoTween = null;
   var autoOn = true;
-  var FS_SCALE = 0.88;
+  var FS_SCALE = 0.8;
   // 交互放大上限：相机有效距离下限（按标定的最大放大比例限制滚轮/加减按钮）
   var MIN_R = 190;
   function minZoomR() {
@@ -3384,7 +3384,7 @@ export function createFactoryScene(host, factoryCards, options) {
   var fsOn = false;
   var viewScale = 1;
   // 画面右移参数：世界坐标单位，正数=画面内容右移，负数=左移（1 单位 ≈ 6.8 设计像素）
-  var FS_SHIFT_X = 8;   // 全屏时使用的右移量（约 120px）
+  var FS_SHIFT_X = 15;   // 全屏时使用的右移量（约 120px）
   var SHIFT_X = 0;       // 非全屏常驻右移量，需要非全屏也右移时改成同值
   var shiftCur = 0;      // 平滑过渡当前值
 
