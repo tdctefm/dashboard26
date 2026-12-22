@@ -11,7 +11,7 @@ const routes = [
     path: '/',
     name: 'Home',
     component: () => import('@/views/index.vue'),
-    meta: { title: 'DY' },
+    meta: { title: '智能工厂' },
   },
 ]
 
