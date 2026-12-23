@@ -20,6 +20,7 @@ const STATION_KEYS = {
   'LD-01': 'workshop.stations.loadingDock',
 }
 const ZONE_KEYS = {
+  controlRoom: 'workshop.zones.controlRoom',
   fabricStorage: 'workshop.zones.fabricStorage',
   hangingSewing: 'workshop.zones.hangingSewing',
   smartCutting: 'workshop.zones.smartCutting',

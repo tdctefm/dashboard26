@@ -86,6 +86,8 @@ export function createWorkshopScene(host, options) {
     box2: M0(0xdc9f4c, { roughness: 0.88 }),
     garmentA: M0(0xd6a45f, { roughness: 0.92 }),
     garmentB: M0(0x8b93a8, { roughness: 0.92 }),
+    suitA: M0(0x33445c, { roughness: 0.9 }),
+    suitB: M0(0x3a3f4a, { roughness: 0.9 }),
     hanger: M0(0xb2bdcb, { roughness: 0.38, metalness: 0.48 }),
     truckBody: M0(0x2c3a4c, { roughness: 0.74 }),
     cab: M0(0x3b5470, { roughness: 0.58, metalness: 0.16 }),
@@ -102,6 +104,13 @@ export function createWorkshopScene(host, options) {
     darkPart: M0(0x070a0e, { roughness: 0.9 }),
     edge: new THREE.LineBasicMaterial({ color: 0x6b788a, transparent: true, opacity: 0.4 })
   };
+
+  // 面料卷低饱和多色材质（以深色为主）
+  var FABRIC_COLORS = [
+    0x3d4c5c, 0x4b525a, 0x8a9478, 0x445253, 0x574b42,
+    0x55464b, 0x8fa3b8, 0x69737e, 0xb3a184, 0xa58a92
+  ];
+  var FABRIC_MATS = FABRIC_COLORS.map(function (c) { return M0(c, { roughness: 0.92 }); });
 
   // 工位高亮配色（暗色主题）
   var ACC_ACCENT = 0x517093;
@@ -252,16 +261,15 @@ export function createWorkshopScene(host, options) {
     return curve;
   }
 
-  var laneMain = lane([[-46, -8], [-46, 12], [-46, 30], [-20, 30], [10, 30], [39, 30], [39, 10], [39, -8], [10, -8], [-20, -8]], true);
+  var laneMain = lane([[-46, -8], [-46, 12], [-46, 30], [-20, 30], [10, 30], [34, 30], [34, 10], [34, -8], [10, -8], [-20, -8]], true);
   lane([[-54, -47.5], [-20, -47.5], [10, -47.5], [44, -47.5]], false);
-  lane([[40, 26], [50, 26], [60, 26], [60, 4], [60, -6], [50, -6], [44, -6]], false);
 
   function stud(x, z) {
     var g = group(scene, x, 0, z);
     cyl(g, 1.2, 0.36, M.steelDark, 0, 0.18, 0, { seg: 22 });
     cyl(g, 0.92, 0.08, M.rail, 0, 0.4, 0, { seg: 22, nocast: true });
   }
-  [[-46, -8], [-46, 30], [39, 30], [39, -8], [10, 30], [10, -8], [-54, -47.5], [44, -47.5], [60, 26], [40, 26], [60, -6], [44, -6]].forEach(function (p) { stud(p[0], p[1]); });
+  [[-46, -8], [-46, 30], [34, 30], [34, -8], [10, 30], [10, -8], [-54, -47.5], [44, -47.5]].forEach(function (p) { stud(p[0], p[1]); });
 
   /* ---------------- 氛围光效 ---------------- */
   function glowTex(r, g, b) {
@@ -327,7 +335,8 @@ export function createWorkshopScene(host, options) {
   host.appendChild(overlay);
 
   var ZONES = [
-    { key: "fabricStorage", t: "FABRIC STORAGE", p: [-63, 20], y: 1.4 },
+    { key: "controlRoom", t: "CONTROL ROOM", p: [-66, -35], y: 9 },
+    { key: "fabricStorage", t: "FABRIC STORAGE", p: [-63, 25], y: 1.4 },
     { key: "hangingSewing", t: "HANGING SEWING", p: [0, -29], y: 1.2 },
     { key: "smartCutting", t: "SMART CUTTING", p: [-2, 19.5], y: 1.2 },
     { key: "finishedBuffer", t: "FINISHED BUFFER", p: [57, -37], y: 16.4 },
@@ -368,17 +377,48 @@ export function createWorkshopScene(host, options) {
 
   /* ================= 道具建模函数 ================= */
 
+  // 西装衣身轮廓（正面剪影：肩线、袖身、袖口、收腰、下摆），挤出并倒角成体量
+  var suitGeo = null;
+  function suitGeoOnce() {
+    if (suitGeo) return suitGeo;
+    var P = [
+      [-1.06, -3.10], [1.06, -3.10], [1.16, -2.55], [1.00, -1.20], [1.16, -0.92],
+      [1.50, -2.78], [2.02, -2.70], [1.96, -2.25], [1.70, -0.72], [1.52, -0.26],
+      [0.50, -0.02], [0.34, 0.16], [-0.34, 0.16], [-0.50, -0.02], [-1.52, -0.26],
+      [-1.70, -0.72], [-1.96, -2.25], [-2.02, -2.70], [-1.50, -2.78], [-1.16, -0.92],
+      [-1.00, -1.20], [-1.16, -2.55]
+    ];
+    var sh = new THREE.Shape();
+    P.forEach(function (p, i) { if (i === 0) sh.moveTo(p[0], p[1]); else sh.lineTo(p[0], p[1]); });
+    sh.closePath();
+    suitGeo = new THREE.ExtrudeGeometry(sh, { depth: 0.56, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.1, bevelSegments: 2, curveSegments: 2 });
+    suitGeo.translate(0, 0, -0.28);
+    return suitGeo;
+  }
+
   function garment(parent, mat, x, top, z, s, ry) {
     var g = group(parent, x, top, z, ry);
     var hook = new THREE.Mesh(new THREE.TorusGeometry(0.3, 0.05, 5, 12, Math.PI), M.hanger);
     hook.position.y = -0.02;
     g.add(hook);
-    bx(g, 2.9, 0.09, 0.09, M.hanger, 0, -0.4, 0, { nocast: true });
-    bx(g, 2.4, 3.0, 0.82, mat, 0, -1.95, 0.02, { edge: true });
-    bx(g, 3.4, 0.46, 0.92, mat, 0, -0.62, 0);
-    bx(g, 0.7, 2.1, 0.74, mat, -1.52, -1.8, 0, { rz: 0.12 });
-    bx(g, 0.7, 2.1, 0.74, mat, 1.52, -1.8, 0, { rz: -0.12 });
-    bx(g, 0.86, 0.26, 0.86, mat, 0, -0.44, 0);
+    bx(g, 3.0, 0.09, 0.09, M.hanger, 0, -0.34, 0, { nocast: true });
+
+    var body = new THREE.Mesh(suitGeoOnce(), mat);
+    body.position.set(0, -0.42, 0.02);
+    body.castShadow = true;
+    body.receiveShadow = true;
+    g.add(body);
+
+    bx(g, 0.46, 0.86, 0.08, M.paper, 0, -0.84, 0.4, { nocast: true });
+    bx(g, 0.16, 0.78, 0.06, M.darkPart, 0, -0.98, 0.44, { nocast: true });
+    bx(g, 0.44, 1.22, 0.12, mat, -0.34, -0.9, 0.42, { rz: 0.3, edge: true });
+    bx(g, 0.44, 1.22, 0.12, mat, 0.34, -0.9, 0.42, { rz: -0.3, edge: true });
+    cyl(g, 0.08, 0.08, M.hanger, 0.14, -1.74, 0.42, { rx: Math.PI / 2, seg: 12, nocast: true });
+    cyl(g, 0.08, 0.08, M.hanger, 0.14, -2.24, 0.42, { rx: Math.PI / 2, seg: 12, nocast: true });
+    bx(g, 0.62, 0.12, 0.1, mat, -0.62, -2.5, 0.4, { edge: true, nocast: true });
+    bx(g, 0.62, 0.12, 0.1, mat, 0.62, -2.5, 0.4, { edge: true, nocast: true });
+    bx(g, 0.4, 0.1, 0.08, mat, 0.6, -1.62, 0.4, { edge: true, nocast: true });
+
     if (s) g.scale.setScalar(s);
     return g;
   }
@@ -389,31 +429,37 @@ export function createWorkshopScene(host, options) {
   }
 
   /* ---------------- 面料卷货架 ---------------- */
-  function fabricRack(cx, cz) {
+  function fabricRack(cx, cz, accMat) {
     var g = group(scene, cx, 0, cz);
-    [-7.2, 7.2].forEach(function (mz) {
+    var fc = 0;
+    function fm() { return FABRIC_MATS[(fc++ * 7) % FABRIC_MATS.length]; }
+    if (accMat) bx(g, 27, 0.14, 43, accMat, -1.5, 0.07, 3.5);
+    [-6.25, 13.25].forEach(function (mz) {
       [-1, 1].forEach(function (sx) {
         [-1, 1].forEach(function (sz) {
-          bx(g, 0.44, 10.8, 0.44, M.accent2, sx * 4.7, 5.4, mz + sz * 6.4, { edge: true });
+          bx(g, 0.46, 13.5, 0.46, M.accent2, sx * 6.2, 6.75, mz + sz * 9.3, { edge: true });
         });
       });
-      bx(g, 0.36, 0.36, 13.2, M.accent2, 0, 10.6, mz, { nocast: true });
+      bx(g, 12.8, 0.4, 0.4, M.accent2, 0, 13.2, mz - 9.3);
+      bx(g, 12.8, 0.4, 0.4, M.accent2, 0, 13.2, mz + 9.3);
+      bx(g, 0.4, 0.4, 19.0, M.accent2, -6.2, 13.2, mz);
+      bx(g, 0.4, 0.4, 19.0, M.accent2, 6.2, 13.2, mz);
       for (var lvl = 0; lvl < 4; lvl++) {
-        var y = 2.55 + lvl * 2.15;
-        bx(g, 0.3, 0.3, 13.0, M.steel, -4.7, y - 1.38, mz, { nocast: true });
-        bx(g, 0.3, 0.3, 13.0, M.steel, 4.7, y - 1.38, mz, { nocast: true });
-        for (var k = -1; k <= 1; k++) {
-          cyl(g, 1.4, 8.5, lvl % 2 ? M.box2 : M.box, 0, y, mz + k * 4.3, { rz: Math.PI / 2, seg: 18 });
+        var y = 2.8 + lvl * 2.95;
+        bx(g, 0.32, 0.32, 18.0, M.steel, -5.85, y - 1.65, mz, { nocast: true });
+        bx(g, 0.32, 0.32, 18.0, M.steel, 5.85, y - 1.65, mz, { nocast: true });
+        for (var k = -2; k <= 2; k++) {
+          cyl(g, 1.45, 11.5, fm(), 0, y, mz + k * 3.8, { rz: Math.PI / 2, seg: 18 });
         }
       }
     });
-    var loose = group(g, 9.2, 0, -13.5, 0.5);
-    cyl(loose, 1.4, 5.2, M.box, 0, 1.4, 0, { rz: Math.PI / 2, seg: 16 });
-    cyl(loose, 1.4, 5.2, M.box2, 0, 1.4, 3.0, { rz: Math.PI / 2, seg: 16 });
-    var pile = group(g, -8.6, 0, 12.6);
-    bx(pile, 4.4, 0.7, 3.4, M.box, 0, 0.35, 0);
-    bx(pile, 4.0, 0.6, 3.0, M.box2, 0.2, 1.0, 0.1);
-    bx(pile, 3.4, 0.5, 2.6, M.box, -0.1, 1.55, 0);
+    var loose = group(g, 9.0, 0, -12.5, 0.45);
+    cyl(loose, 1.45, 5.0, fm(), 0, 1.45, 0, { rz: Math.PI / 2, seg: 16 });
+    cyl(loose, 1.45, 5.0, fm(), 0, 1.45, 3.4, { rz: Math.PI / 2, seg: 16 });
+    var pile = group(g, -10.2, 0, 20.5);
+    bx(pile, 5.2, 0.85, 4.0, fm(), 0, 0.425, 0);
+    bx(pile, 4.8, 0.75, 3.6, fm(), 0.2, 1.2, 0.1);
+    bx(pile, 4.2, 0.65, 3.1, fm(), -0.1, 1.9, 0);
     return g;
   }
 
@@ -457,7 +503,7 @@ export function createWorkshopScene(host, options) {
         var st = group(sg, 1.6, 0, -3.1);
         bx(st, 0.16, 6.3, 0.16, M.steel, 0, 3.15, 0);
         bx(st, 2.2, 0.14, 0.14, M.steel, 0.85, 6.2, 0);
-        garment(st, i === 3 ? M.garmentB : M.garmentA, 1.6, 6.1, 0, 0.9, 0);
+        garment(st, i === 3 ? M.suitB : M.suitA, 1.6, 6.1, 0, 0.9, 0);
       }
     }
 
@@ -483,7 +529,7 @@ export function createWorkshopScene(host, options) {
 
     for (var h = 0; h < 6; h++) {
       var hg = group(g, 0, 0, 0);
-      garment(hg, h % 3 === 1 ? M.garmentB : M.garmentA, 0, 0, 0, 0.92, 0);
+      garment(hg, h % 3 === 1 ? M.suitB : M.suitA, 0, 0, 0, 0.92, 0);
       hangers.push({ g: hg, t: h / 6, speed: 0.006 });
     }
 
@@ -508,7 +554,57 @@ export function createWorkshopScene(host, options) {
     return { g: g, base: base, armA: armA, armB: armB };
   }
 
-  function cutTable(cx, cz, accMat, withRobot) {
+  /* ---------------- 裁床布片图案（五台裁床各 2-3 片整齐摆放的裁片，形状尺寸各不相同） ---------------- */
+  var CUT_LAY_SHAPES = [
+    [[-0.55, -0.95], [0.15, -1.0], [0.6, -0.72], [0.68, 0.1], [0.6, 0.88], [0.3, 0.98], [-0.45, 0.95], [-0.68, 0.55], [-0.62, -0.3]],
+    [[-0.32, -1.0], [0.3, -0.98], [0.48, -0.55], [0.38, 0.5], [0.46, 0.92], [-0.06, 1.0], [-0.4, 0.85], [-0.36, -0.1]],
+    [[-0.5, -0.9], [0.1, -1.0], [0.55, -0.8], [0.62, -0.1], [0.48, 0.15], [0.65, 0.55], [0.45, 0.95], [-0.35, 0.92], [-0.62, 0.4], [-0.55, -0.4]],
+    [[-0.7, -0.62], [0.02, -0.8], [0.72, -0.6], [0.78, 0.05], [0.55, 0.68], [0.0, 0.82], [-0.58, 0.62], [-0.76, 0.1]],
+    [[-0.62, -0.5], [0.05, -0.66], [0.66, -0.45], [0.7, 0.25], [0.42, 0.66], [-0.2, 0.7], [-0.66, 0.42], [-0.7, -0.1]]
+  ];
+  var CUT_LAY_COLORS = ["#333b45", "#3a3732", "#343b37", "#3a3437", "#373540"];
+  // 每台裁床的裁片摆放：[形状序号, 中心 x, 中心 y, 旋转角(°), 半长(px)]，像素坐标对应 256×640 台面贴图
+  var CUT_LAY_PIECES = [
+    [[0, 128, 215, 0, 76], [1, 128, 455, 0, 60]],
+    [[3, 128, 120, 0, 52], [2, 128, 315, 0, 62], [0, 128, 520, 0, 70]],
+    [[1, 128, 195, 0, 74], [3, 128, 445, 0, 66]],
+    [[4, 128, 125, 0, 56], [0, 128, 310, 0, 60], [2, 128, 505, 0, 66]],
+    [[2, 128, 205, 0, 80], [1, 128, 465, 0, 64]]
+  ];
+
+  function cutLayTex(variant) {
+    var c = document.createElement("canvas");
+    c.width = 256;
+    c.height = 640;
+    var x = c.getContext("2d");
+    var vi = variant % CUT_LAY_PIECES.length;
+    var pieces = CUT_LAY_PIECES[vi];
+
+    x.lineJoin = "round";
+    x.lineCap = "round";
+    for (var k = 0; k < pieces.length; k++) {
+      var p = pieces[k];
+      var pts = CUT_LAY_SHAPES[p[0] % CUT_LAY_SHAPES.length];
+      x.save();
+      x.translate(p[1], p[2]);
+      x.rotate(p[3] * Math.PI / 180);
+      x.beginPath();
+      for (var i = 0; i < pts.length; i++) {
+        var px = pts[i][0] * p[4], py = pts[i][1] * p[4];
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath();
+      x.fillStyle = CUT_LAY_COLORS[(vi + k) % CUT_LAY_COLORS.length];
+      x.fill();
+      x.restore();
+    }
+
+    var t = new THREE.CanvasTexture(c);
+    if ("encoding" in t) t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  function cutTable(cx, cz, accMat, withRobot, variant) {
     var g = group(scene, cx, 0, cz);
     bx(g, 10.4, 0.14, 24.6, accMat, 0, 0.07, 0);
     [-1, 1].forEach(function (lx) {
@@ -531,8 +627,13 @@ export function createWorkshopScene(host, options) {
     bx(bridge, 0.16, 1.1, 0.6, M.rail, 0, 5.05, 0);
     bx(bridge, 0.6, 0.16, 2.2, M.scan, 0, 5.25, 0);
 
-    bx(g, 3.2, 0.6, 3.0, M.box, 0, 4.16, 8.5);
-    bx(g, 3.0, 0.5, 2.8, M.box2, 0.2, 4.72, 8.3);
+    var mark = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.7, 21.8),
+      new THREE.MeshBasicMaterial({ map: cutLayTex(variant || 0), transparent: true, depthWrite: false })
+    );
+    mark.rotation.x = -Math.PI / 2;
+    mark.position.y = 3.89;
+    g.add(mark);
 
     var cb = group(g, 6.2, 0, 7.8);
     bx(cb, 1.5, 3.6, 1.5, M.body, 0, 1.8, 0, { edge: true });
@@ -668,29 +769,32 @@ export function createWorkshopScene(host, options) {
   /* ---------------- 成品货架 ---------------- */
   function finishedRack(cx, cz, accMat) {
     var g = group(scene, cx, 0, cz);
-    bx(g, 24.2, 0.14, 15.2, accMat, 0, 0.07, 0);
-    bx(g, 22.8, 11.9, 0.4, M.accent2, 0, 6.1, -6.7, { edge: true });
-    [-11, -1, 11].forEach(function (x) {
-      [-6.5, 6.5].forEach(function (z) {
+    bx(g, 37, 0.14, 24, accMat, 5, 0.07, 1);
+    bx(g, 35, 11.9, 0.4, M.accent2, 5, 6.1, -10, { edge: true });
+    [-13, 3, 23].forEach(function (x) {
+      [-10, 12].forEach(function (z) {
         bx(g, 0.42, 12.2, 0.42, M.accent2, x, 6.1, z, { edge: true });
       });
     });
-    bx(g, 22.6, 0.4, 0.4, M.accent2, 0, 12.0, -6.5);
-    bx(g, 22.6, 0.4, 0.4, M.accent2, 0, 12.0, 6.5);
+    bx(g, 35.6, 0.4, 0.4, M.accent2, 5, 12.0, -10);
+    bx(g, 35.6, 0.4, 0.4, M.accent2, 5, 12.0, 12);
+    [-13, 3, 23].forEach(function (x) {
+      bx(g, 0.4, 0.4, 22.4, M.accent2, x, 12.0, 1);
+    });
     for (var lvl = 0; lvl < 3; lvl++) {
-      var y = 1.75 + lvl * 2.95;
-      bx(g, 10.2, 0.18, 12.8, M.body2, -6, y, 0);
-      for (var cx1 = 0; cx1 < 3; cx1++) {
-        for (var cz1 = 0; cz1 < 2; cz1++) {
-          bx(g, 3.0, 2.4, 3.0, (lvl + cx1) % 2 ? M.box : M.box2, -9.4 + cx1 * 3.2, y + 1.3, -2.9 + cz1 * 5.8, { edge: true });
+      var y = 2.0 + lvl * 2.95;
+      bx(g, 16, 0.18, 20, M.body2, -5, y, 0);
+      for (var cx1 = 0; cx1 < 4; cx1++) {
+        for (var cz1 = 0; cz1 < 3; cz1++) {
+          bx(g, 3.2, 2.6, 3.4, (lvl + cx1 + cz1) % 2 ? M.box2 : M.box, -10.4 + cx1 * 3.6, y + 1.39, -6.2 + cz1 * 6.2, { edge: true });
         }
       }
     }
     [6.6, 9.9].forEach(function (ry) {
-      [-2.4, 2.4].forEach(function (rz, row) {
-        bx(g, 9.6, 0.14, 0.14, M.rail, 5, ry, rz);
-        for (var i = 0; i < 4; i++) {
-          garment(g, (i + row) % 2 ? M.garmentB : M.garmentA, 1.6 + i * 2.3, ry - 0.05, rz, 0.94, 0);
+      [-5.5, 0.5, 6.5].forEach(function (rz, row) {
+        bx(g, 16.8, 0.14, 0.14, M.rail, 12, ry, rz);
+        for (var i = 0; i < 5; i++) {
+          garment(g, (i + row) % 2 ? M.suitB : M.suitA, 4.9 + i * 3.6, ry - 0.05, rz, 0.94, 0);
         }
       });
     });
@@ -757,6 +861,54 @@ export function createWorkshopScene(host, options) {
     return { g: g, rot: rot };
   }
 
+  /* ---------------- 静态人台展台（不旋转） ---------------- */
+  function mannequin(parent, x, z, mat, s, ry) {
+    var mg = group(parent, x, 0.68, z, ry);
+    cyl(mg, 1.1, 0.14, M.accent2, 0, 0.07, 0, { seg: 22 });
+    cyl(mg, 0.12, 1.5, M.steel, 0, 0.85, 0, { seg: 8 });
+    cone(mg, 0.74, 1.42, 3.4, mat, 0, 2.85, 0, { seg: 16, nocast: true });
+    bx(mg, 2.5, 0.44, 0.85, mat, 0, 4.75, 0, { edge: true });
+    cyl(mg, 0.3, 0.44, M.mannequin, 0, 5.18, 0, { seg: 12 });
+    ball(mg, 0.48, M.mannequin, 0, 5.58, 0, 14);
+    if (s) mg.scale.setScalar(s);
+    return mg;
+  }
+  function showStand(cx, cz, ry) {
+    var g = group(scene, cx, 0, cz, ry);
+    bx(g, 10.4, 0.5, 5.4, M.steelDark, 0, 0.25, 0, { edge: true });
+    bx(g, 9.6, 0.12, 4.6, M.body, 0, 0.56, 0);
+    bx(g, 8.6, 0.1, 3.8, M.accent, 0, 0.63, 0);
+    mannequin(g, -3.0, 0.1, M.garmentB, 0.92, 0.24);
+    mannequin(g, 0, -0.2, M.garmentA, 1.06, -0.08);
+    mannequin(g, 3.0, 0.1, M.garmentB, 0.8, 0.4);
+    return g;
+  }
+
+  /* ---------------- 洽谈休息区（小型圆桌） ---------------- */
+  function lounge(cx, cz) {
+    var g = group(scene, cx, 0, cz);
+    /* 圆形洽谈桌（直接落地，不铺底台） */
+    cyl(g, 1.5, 0.12, M.steelDark, 0, 0.06, 0, { seg: 24 });
+    cyl(g, 0.26, 2.1, M.steelDark, 0, 1.1, 0, { seg: 10 });
+    cyl(g, 3.35, 0.24, M.body, 0, 2.2, 0, { seg: 32 });
+    bx(g, 1.9, 0.06, 1.35, M.paper, -0.8, 2.35, 0.6, { nocast: true, ry: 0.2 });
+    bx(g, 1.5, 0.06, 1.05, M.paper, 1.1, 2.35, -0.75, { nocast: true, ry: -0.3 });
+    bx(g, 1.5, 1.0, 1.2, M.box, -0.2, 2.82, -0.2, { ry: 0.15 });
+    /* 四把洽谈椅围桌摆放 */
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2;
+      var ch = group(g, Math.cos(a) * 5.1, 0, Math.sin(a) * 5.1, -a - Math.PI / 2);
+      bx(ch, 1.7, 0.3, 1.7, M.accent, 0, 2.05, 0);
+      bx(ch, 1.7, 1.75, 0.26, M.accent, 0, 2.9, -0.78);
+      cyl(ch, 0.18, 1.82, M.steelDark, 0, 1.04, 0, { seg: 8 });
+      cyl(ch, 0.82, 0.12, M.steelDark, 0, 0.06, 0, { seg: 12 });
+    }
+    /* 角落里的发货样箱 */
+    bx(g, 2.4, 1.5, 2.2, M.box, -5.8, 0.75, -5.4, { ry: 0.2 });
+    bx(g, 2.0, 1.25, 1.8, M.box2, -5.7, 2.14, -5.3, { ry: -0.12 });
+    return g;
+  }
+
   /* ================= 场景组装 ================= */
   var STATIONS = [];
   var ST = {};
@@ -798,10 +950,10 @@ export function createWorkshopScene(host, options) {
     if (hovered) renderTip(hovered);
   }
 
-  function finish(cfg, g, w, h, d, y) {
+  function finish(cfg, g, w, h, d, y, ox, oz) {
     cfg._g = g;
     var p = new THREE.Mesh(boxGeo(w, h, d), pickMat);
-    p.position.set(0, (y || 0) + h / 2, 0);
+    p.position.set(ox || 0, (y || 0) + h / 2, oz || 0);
     p.userData.b = cfg;
     g.add(p);
     pickables.push(p);
@@ -811,14 +963,14 @@ export function createWorkshopScene(host, options) {
   /* ---- 面料仓储区 ---- */
   var fb = addStation({
     id: "FB-01", name: "Fabric Storage", type: "Fabric Warehouse", short: "Fabric",
-    x: -60, z: 0, w: 24, d: 36, popY: 16.5,
+    x: -61.5, z: 8.5, w: 27, d: 43, popY: 16.5,
     load: 92, oee: 96.1, count: 4, unit: "Racks", line: "Fabric Store 01",
     tact: "—", order: "WO-2601 · Fabric Prep", done: "12,480 / 16,000 m", remain: "6 h 20 m",
     batch: "COT-40S · Navy 0×52", yieldPct: 99.2
   });
-  var fbG = fabricRack(-60, 0);
-  blob(-60, 0, 26, 40);
-  finish(fb, fbG, 23, 12, 35, 0);
+  var fbG = fabricRack(-60, 5, fb._acc);
+  blob(-61.5, 8.5, 26, 42);
+  finish(fb, fbG, 27, 14, 43, 0, -1.5, 3.5);
 
   /* ---- 两条吊挂缝制线 ---- */
   function buildLine(id, name, z, load, oee, tact, lineLabel) {
@@ -856,7 +1008,7 @@ export function createWorkshopScene(host, options) {
       tact: d.tact, order: "WO-2602 · Jacket Panels", done: "620 / 800 plies", remain: "2 h 05 m",
       batch: "COT-40S · Navy 0×52", yieldPct: 98.4
     });
-    var c = cutTable(d.x, 12, s._acc, d.robot);
+    var c = cutTable(d.x, 12, s._acc, d.robot, i);
     s._cut = c;
     MOTION.gantries.push({ m: c.bridge, st: s, phase: i * 1.3, amp: 7.2, speed: 0.26 });
     if (c.robot) MOTION.robots.push({ r: c.robot, st: s });
@@ -886,14 +1038,14 @@ export function createWorkshopScene(host, options) {
   /* ---- 成品缓存货架 ---- */
   var fg = addStation({
     id: "FG-01", name: "Finished Buffer", type: "Finished Goods Store", short: "Finished",
-    x: 50, z: -24, w: 26, d: 17, popY: 15.5,
+    x: 55, z: -23, w: 37, d: 24, popY: 15.5,
     load: 74, oee: 94.0, count: 3, unit: "Aisles", line: "FG Store F1",
     tact: "—", order: "WO-2597 · Finished Inbound", done: "1,146 / 1,800 pcs", remain: "5 h 10 m",
     batch: "Blend · Navy 0×52", yieldPct: 99.4
   });
   var fgG = finishedRack(50, -24, fg._acc);
-  blob(50, -24, 28, 19);
-  finish(fg, fgG, 25, 13.5, 16.5, 0);
+  blob(55, -23, 36, 23);
+  finish(fg, fgG, 37, 13.5, 24, 0, 5, 1);
 
   /* ---- 中控室 + 机柜 ---- */
   var cr = addStation({
@@ -904,31 +1056,34 @@ export function createWorkshopScene(host, options) {
     batch: "MES · Realtime Data", yieldPct: 99.9
   });
   var crG = controlDesk(-66, -40, cr._acc);
+  controlDesk(-66, -28, cr._acc);
   cabinets(-49, -38);
   finish(cr, crG, 19, 10, 11.5, 0);
 
   /* ---- 装卸月台 ---- */
   var ld = addStation({
     id: "LD-01", name: "Loading Dock", type: "Finished Goods Shipping", short: "Shipping",
-    x: -40, z: 40, w: 74, d: 13, popY: 13,
+    x: -11, z: 40, w: 60, d: 15, popY: 13,
     load: 56, oee: 97.4, count: 2, unit: "Docks", line: "Shipping D1",
     tact: "—", order: "WO-2596 · Shipping Plan", done: "6 / 9 trucks", remain: "3 h 00 m",
     batch: "Scan Box · Vehicle Sync", yieldPct: 99.6
   });
-  var ldG = group(scene, -40, 0, 40);
-  var t1 = truck(-58, 40);
+  var ldG = group(scene, -11, 0, 40);
+  var t1 = truck(-27, 40);
   ldG.add(t1);
-  t1.position.set(-18, 0, 0);
-  var t2 = truck(-24, 41.5);
+  t1.position.set(-16, 0, 0);
+  var t2 = truck(7, 36);
   ldG.add(t2);
-  t2.position.set(16, 0, 1.5);
-  blob(-58, 40, 30, 12);
-  blob(-24, 41.5, 30, 12);
-  finish(ld, ldG, 74, 13, 12.5, 0);
+  t2.position.set(18, 0, -4);
+  blob(-27, 40, 30, 12);
+  blob(7, 36, 30, 12);
+  finish(ld, ldG, 60, 15, 12.5, 0);
 
   /* ---- 装饰元素：转台、AGV ---- */
-  var tt = turntable(74, 13);
+  var tt = turntable(70.5, 13);
   MOTION.spins.push({ m: tt.rot, speed: 0.16 });
+  showStand(64.5, 3, -0.16);
+  lounge(53.5, 8.5);
 
   var AGV_DEFS = [
     { curve: laneMain, t: 0.08, speed: 0.019, closed: true },
@@ -1284,8 +1439,8 @@ export function createWorkshopScene(host, options) {
     for (var cI = 0; cI < MOTION.conveyors.length; cI++) {
       var cvm = MOTION.conveyors[cI], cv = cvm.c, cst = cvm.st;
       if (!cst._halted) {
-        cv.tex.offset.x -= dt * 0.42;
-        cvm.t = (cvm.t + dt * cv.speed / cv.len) % 1;
+        cv.tex.offset.x += dt * 0.42;
+        cvm.t = ((cvm.t - dt * cv.speed / cv.len) % 1 + 1) % 1;
         for (var bi = 0; bi < cv.boxes.length; bi++) {
           var box = cv.boxes[bi];
           box.g.position.x = -cv.len / 2 + ((box.off + cvm.t) % 1) * cv.len;

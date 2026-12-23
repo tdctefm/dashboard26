@@ -26,6 +26,7 @@ export default {
       currentProduct: '当前产品：',
     },
     zones: {
+      controlRoom: '中控室',
       fabricStorage: '面料仓储',
       hangingSewing: '吊挂缝制',
       smartCutting: '智能裁剪',

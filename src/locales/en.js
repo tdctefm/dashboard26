@@ -27,6 +27,7 @@ export default {
       currentProduct: 'Current Product:',
     },
     zones: {
+      controlRoom: 'CONTROL ROOM',
       fabricStorage: 'FABRIC STORAGE',
       hangingSewing: 'HANGING SEWING',
       smartCutting: 'SMART CUTTING',
