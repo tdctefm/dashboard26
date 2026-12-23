@@ -1109,9 +1109,11 @@ export function createWorkshopScene(host, options) {
   var dragging = false, btn = 0, lx = 0, ly = 0, moved = 0, idle = 0;
   var el = renderer.domElement;
 
+  // 最大放大倍率限制：最近观察距离（参考最大放大效果截图）
+  var MIN_CAM_R = 128;
   function clampDst() {
     dst.phi = Math.max(0.24, Math.min(1.18, dst.phi));
-    dst.r = Math.max(68, Math.min(420, dst.r));
+    dst.r = Math.max(MIN_CAM_R, Math.min(420, dst.r));
     dst.tx = Math.max(-72, Math.min(72, dst.tx));
     dst.tz = Math.max(-44, Math.min(44, dst.tz));
   }
@@ -1342,7 +1344,7 @@ export function createWorkshopScene(host, options) {
   }
   function zoomBy(factor) {
     userZoomed = true;
-    dst.r = Math.max(68, Math.min(420, dst.r * factor));
+    dst.r = Math.max(MIN_CAM_R, Math.min(420, dst.r * factor));
     clampDst();
   }
   function selectStation(id, focus) {
