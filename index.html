@@ -13,16 +13,42 @@
     <script>
       ;(function () {
         try {
-          var key = 'dashboard26_visit_hit'
-          if (sessionStorage.getItem(key)) return
-          fetch('https://www.dayangmtm.com/counter/counter.aspx?site=dashboard26&action=hit&t=' + Date.now(), {
-            cache: 'no-store',
-            keepalive: true,
-          })
-            .then(function (res) {
-              if (res.ok) sessionStorage.setItem(key, '1')
+          var API = 'https://www.dayangmtm.com/counter/counter.aspx?site=dashboard26'
+          var HIT_KEY = 'dashboard26_visit_hit'
+          var SID_KEY = 'dashboard26_visit_sid'
+          var START_KEY = 'dashboard26_visit_start'
+          var hit = sessionStorage.getItem(HIT_KEY)
+          if (!hit) {
+            var sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+            sessionStorage.setItem(SID_KEY, sid)
+            sessionStorage.setItem(START_KEY, String(Date.now()))
+            fetch(API + '&action=hit&sid=' + sid + '&t=' + Date.now(), {
+              cache: 'no-store',
+              keepalive: true,
             })
-            .catch(function () {})
+              .then(function (res) {
+                if (res.ok) sessionStorage.setItem(HIT_KEY, '1')
+              })
+              .catch(function () {})
+          }
+          // 总停留时长：页面隐藏/离开时上报（首次打开到离开的累计秒数）
+          function reportStay() {
+            var currentSid = sessionStorage.getItem(SID_KEY)
+            var started = Number(sessionStorage.getItem(START_KEY))
+            if (!currentSid || !started) return
+            var secs = Math.round((Date.now() - started) / 1000)
+            if (secs < 1) return
+            var url = API + '&action=stay&sid=' + currentSid + '&secs=' + secs + '&t=' + Date.now()
+            if (navigator.sendBeacon) {
+              navigator.sendBeacon(url)
+            } else {
+              fetch(url, { cache: 'no-store', keepalive: true }).catch(function () {})
+            }
+          }
+          document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'hidden') reportStay()
+          })
+          window.addEventListener('pagehide', reportStay)
         } catch (e) {}
       })()
     </script>
