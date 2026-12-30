@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>访问统计</title>
+<style>
+  :root {
+    --paper: #fafaf9;
+    --ink: #1c1c1a;
+    --ink-2: rgba(28, 28, 26, 0.66);
+    --ink-3: rgba(28, 28, 26, 0.42);
+    --hairline: rgba(28, 28, 26, 0.12);
+    --accent: #2e4fd8;
+    --font-display: 'Inter', -apple-system, system-ui, 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    --font-mono: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-display);
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card { text-align: center; padding: 32px; width: min(92vw, 460px); }
+  .label {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: var(--ink-3);
+    margin-bottom: 12px;
+  }
+  .target {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-3);
+    margin-bottom: 16px;
+    word-break: break-all;
+  }
+  .count {
+    font-family: var(--font-mono);
+    font-size: 88px;
+    font-weight: 300;
+    line-height: 1.1;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .count.error { font-size: 20px; color: #c0392b; font-family: var(--font-display); line-height: 1.6; }
+  .last {
+    margin-top: 18px;
+    font-family: var(--font-mono);
+    font-size: 13px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .last b { font-weight: 400; color: var(--ink); }
+  .meta {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--hairline);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink-2);
+  }
+  .hint { max-width: 420px; margin: 12px auto 0; font-size: 13px; color: var(--ink-2); }
+  .list-wrap {
+    margin-top: 24px;
+    border-top: 1px solid var(--hairline);
+    text-align: left;
+  }
+  .row {
+    display: grid;
+    grid-template-columns: 148px 1fr;
+    gap: 12px;
+    padding: 8px 4px;
+    border-bottom: 1px solid rgba(28, 28, 26, 0.07);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .row.head {
+    color: var(--ink-3);
+    letter-spacing: 1px;
+    font-size: 11px;
+    border-bottom-color: var(--hairline);
+  }
+  .row span:last-child { text-align: right; color: var(--ink-2); }
+  .visits { max-height: 300px; overflow-y: auto; }
+  .empty { padding: 16px 4px; font-family: var(--font-mono); font-size: 12px; color: var(--ink-3); }
+  .reset {
+    margin-top: 24px;
+    padding: 8px 20px;
+    border: 1px solid var(--hairline);
+    background: transparent;
+    color: var(--ink-2);
+    font-family: var(--font-display);
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .reset:hover { border-color: var(--ink-2); color: var(--ink); }
+  .reset:disabled { opacity: 0.5; cursor: default; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <div class="label">PAGE VIEWS</div>
+  <div class="target">https://tdctefm.github.io/dashboard26</div>
+  <div class="count" id="count">—</div>
+  <div class="last">最近访问 <b id="last">—</b></div>
+  <div class="meta" id="meta">正在读取…</div>
+  <div class="hint" id="hint" hidden>未能读取计数。请确认公网计数接口 dayangmtm.com/counter/counter.aspx 可访问。</div>
+
+  <div class="list-wrap">
+    <div class="row head"><span>访问时间</span><span>IP</span></div>
+    <div class="visits" id="visits"></div>
+    <div class="empty" id="empty" hidden>暂无访问记录</div>
+  </div>
+
+  <button class="reset" id="reset" type="button">重置为 0</button>
+</div>
+
+<script>
+  (function () {
+    var API = 'https://www.dayangmtm.com/counter/counter.aspx';
+    var SITE = 'dashboard26';
+    var HIT_KEY = 'dashboard26_visit_hit';
+    var countEl = document.getElementById('count');
+    var lastEl = document.getElementById('last');
+    var metaEl = document.getElementById('meta');
+    var hintEl = document.getElementById('hint');
+    var visitsEl = document.getElementById('visits');
+    var emptyEl = document.getElementById('empty');
+    var resetEl = document.getElementById('reset');
+
+    function apiUrl(action) {
+      var q = 'site=' + encodeURIComponent(SITE);
+      if (action) q += '&action=' + encodeURIComponent(action);
+      return API + '?' + q + '&t=' + Date.now();
+    }
+
+    function pad(n) { return n < 10 ? '0' + n : '' + n; }
+    function nowText() {
+      var d = new Date();
+      return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+    }
+
+    function renderVisits(list) {
+      visitsEl.textContent = '';
+      (list || []).forEach(function (v) {
+        var row = document.createElement('div');
+        row.className = 'row';
+        [v.time, v.ip].forEach(function (val) {
+          var cell = document.createElement('span');
+          cell.textContent = val || '—';
+          row.appendChild(cell);
+        });
+        visitsEl.appendChild(row);
+      });
+      emptyEl.hidden = (list || []).length > 0;
+    }
+
+    function render(data) {
+      countEl.classList.remove('error');
+      countEl.textContent = data.count;
+      lastEl.textContent = data.last || '暂无记录';
+      renderVisits(data.visits);
+      metaEl.textContent = '更新于 ' + nowText() + ' · 每 5 秒自动刷新';
+      hintEl.hidden = true;
+    }
+
+    function request(action, onOk) {
+      fetch(apiUrl(action), { cache: 'no-store' })
+        .then(function (res) {
+          var ct = res.headers.get('content-type') || '';
+          if (!res.ok || ct.indexOf('json') === -1) throw new Error('bad response');
+          return res.json();
+        })
+        .then(function (data) {
+          if (typeof data.count !== 'number') throw new Error(data.error || 'bad data');
+          render(data);
+          if (onOk) onOk(data);
+        })
+        .catch(function () {
+          countEl.classList.add('error');
+          countEl.textContent = '计数不可用';
+          lastEl.textContent = '—';
+          visitsEl.textContent = '';
+          emptyEl.hidden = true;
+          metaEl.textContent = '读取失败 · ' + nowText();
+          hintEl.hidden = false;
+        });
+    }
+
+    // 同一标签页会话只上报一次 hit，之后刷新/轮询只读取不累加
+    function reportHitOnce() {
+      var hitBefore = false;
+      try { hitBefore = !!sessionStorage.getItem(HIT_KEY); } catch (e) {}
+      if (hitBefore) {
+        request('');
+        return;
+      }
+      request('hit', function () {
+        try { sessionStorage.setItem(HIT_KEY, '1'); } catch (e) {}
+      });
+    }
+
+    reportHitOnce();
+    setInterval(function () {
+      if (!document.hidden) request('');
+    }, 5000);
+
+    resetEl.addEventListener('click', function () {
+      if (!confirm('确定把访问次数和访问记录清空吗？')) return;
+      resetEl.disabled = true;
+      fetch(apiUrl('reset'), { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          if (typeof data.count === 'number') {
+            render(data);
+            metaEl.textContent = '已重置 · ' + nowText();
+          } else {
+            alert('重置失败：' + (data.error || '未知错误'));
+          }
+        })
+        .catch(function () { alert('重置失败：无法连接计数接口'); })
+        .then(function () { resetEl.disabled = false; });
+    });
+  })();
+</script>
+</body>
+</html>
