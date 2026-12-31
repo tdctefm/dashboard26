@@ -22,7 +22,9 @@
             var sid = Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
             sessionStorage.setItem(SID_KEY, sid)
             sessionStorage.setItem(START_KEY, String(Date.now()))
-            fetch(API + '&action=hit&sid=' + sid + '&t=' + Date.now(), {
+            var ratio = window.devicePixelRatio || 1
+            var screenText = Math.round(screen.width * ratio) + 'x' + Math.round(screen.height * ratio)
+            fetch(API + '&action=hit&sid=' + sid + '&screen=' + screenText + '&dpr=' + ratio + '&t=' + Date.now(), {
               cache: 'no-store',
               keepalive: true,
             })
@@ -31,7 +33,7 @@
               })
               .catch(function () {})
           }
-          // 总停留时长：页面隐藏/离开时上报（首次打开到离开的累计秒数）
+          
           function reportStay() {
             var currentSid = sessionStorage.getItem(SID_KEY)
             var started = Number(sessionStorage.getItem(START_KEY))
